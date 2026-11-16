@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Entreprise Voxeling - Contact{% endblock %}
+{% block meta_description %}Créateur d'environnement numérique.{% endblock %}
+{% block og_title %}Entreprise Voxeling - Contact{% endblock %}
+{% block og_description %}Un besoin ? Contactons-nous. Remettons l'humain au centre des choses.{% endblock %}
+
+{% block maincontent %}
+    <h1>Contactons-nous</h1>
+    <p>Remplissez ce formulaire avec votre besoin spécifique. Vous recevrez une réponse dans les plus brefs délais.</p>
+    <p>Les informations recueillies sont envoyées par e-mail uniquement pour répondre à votre demande. En savoir plus sur la gestion de vos données et vos droits dans la rubrique <a href="{% url 'privacy' %}">"Politique de confidentialité"</a></p>
+    <small>Les champs accompagnés d'une astérisque (*) sont obligatoires.</small>
+    <form method="post">
+        {% csrf_token %}
+        <div class="contact-form">
+            <div class="row">
+                <div class="col-md-6">
+                    {{ form.name.label_tag }}
+                    {{ form.name }}
+                    {% for error in form.name.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-6">
+                    {{ form.firstname.label_tag }}
+                    {{ form.firstname }}
+                    {% for error in form.firstname.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <br />
+            <div class="row">
+                <div class="col-md-4">
+                    {{ form.email.label_tag }}
+                    {{ form.email }}
+                    {% for error in form.email.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    {{ form.telephone.label_tag }}
+                    {{ form.telephone }}
+                    {% for error in form.telephone.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    {{ form.company.label_tag }}
+                    {{ form.company }}
+                    {% for error in form.company.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <br />
+            <div class="row">
+                <div class="col-md-12">
+                    {{ form.message.label_tag }}
+                    {{ form.message }}
+                    {% for error in form.message.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <br />
+            <button type="submit" class="btn btn-primary col-md-4">Envoyer</button>
+        </div>
+    </form>
+{% endblock %}

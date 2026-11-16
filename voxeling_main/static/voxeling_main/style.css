@@ -1,0 +1,65 @@
+:root {
+    --voxeling-ink: #1371FF;
+    --voxeling-accent: #ffffff;
+    --voxeling-background: #000000;
+}
+
+body {
+    min-height: 100vh;
+    padding: 0.5rem;
+    background: var(--voxeling-background);
+    color: var(--voxeling-accent);
+    font-family: "Source Sans 3", system-ui, sans-serif;
+}
+
+nav {
+    border-radius: 25px;
+}
+
+nav.header {
+    margin-bottom: 1rem;
+}
+
+nav.footer {
+    margin-top: 1rem;
+}
+
+p {
+    font-size: 18px;
+}
+
+main.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+main h1 {
+    margin-bottom: 1.5rem;
+    color: var(--voxeling-accent);
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-weight: 700;
+}
+
+main a {
+    color: var(--voxeling-accent);
+    font-weight: 600;
+}
+
+.contact-form {
+    margin: 1rem;
+    padding: 3rem;
+    background: rgba(20,20,20,255);
+    border-radius: 25px;
+}
+
+.form-control {
+    border-radius: 25px;
+    background: rgba(35,35,35,255);
+    color: rgba(225,225,225,255);
+}
+
+.btn {
+    border-radius: 25px;
+}

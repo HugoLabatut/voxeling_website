@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Entreprise Voxeling - Politique de confidentialité{% endblock %}
+{% block meta_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
+{% block og_title %}Entreprise Voxeling - Politique de confidentialité{% endblock %}
+{% block og_description %}Politique de confidentialité du site Voxeling.{% endblock %}
+
+{% block maincontent %}
+    <h1>Politique de confidentialité</h1>
+
+    <p>
+        Hugo LABATUT, entrepreneur individuel, est responsable du traitement des données personnelles recueillies par le formulaire de contact.
+        <a href="{% url 'legal' %}">Voir les mentions légales</a>.
+    </p>
+
+    <h2>Données collectées et finalité</h2>
+    <p>
+        Le formulaire recueille votre nom, votre prénom, votre adresse e-mail et votre message. Le numéro de téléphone et le nom de votre entreprise ou organisation sont facultatifs. Ces informations servent à répondre à votre demande et, si elle concerne un projet, à préparer une éventuelle relation commerciale.
+    </p>
+
+    <h2>Base légale</h2>
+    <p>
+        Lorsque votre demande porte sur une prestation, le traitement est nécessaire à la prise de mesures précontractuelles à votre demande.
+    </p>
+
+    <h2>Destinataires et durée de conservation</h2>
+    <p>
+        Les informations sont accessibles à Hugo LABATUT et, si nécessaire, aux prestataires techniques utilisés pour l’hébergement et la messagerie. Les demandes de prospects sont conservées au maximum trois ans après le dernier contact, sauf obligation légale ou relation contractuelle justifiant une conservation différente.<br />
+        <br />
+        Les données transmises par le formulaire ne sont pas enregistrées dans la base de données du site. Elles sont utilisées pour préparer un courriel afin que Hugo LABATUT puisse répondre à votre demande. Si l’envoi par e-mail est activé, le message est conservé dans la boîte de réception et ses sauvegardes selon les règles de conservation de ce service. Les demandes de prospects sont supprimées au plus tard trois ans après le dernier contact, sauf obligation légale ou relation contractuelle justifiant une conservation différente.
+    </p>
+
+    <h2>Vos droits</h2>
+    <p>
+        Vous pouvez demander l’accès à vos données, leur rectification ou leur effacement, ainsi que la limitation de leur traitement. Dans les cas prévus par la réglementation, vous pouvez également vous opposer au traitement ou demander la portabilité de vos données. Pour exercer vos droits, écrivez à
+        <a href="mailto:contact@entreprise-voxeling.com">contact@entreprise-voxeling.com</a>.
+        Vous pouvez aussi déposer une réclamation auprès de la
+        <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.
+    </p>
+
+    <h2>Cookies et services tiers</h2>
+    <p>
+        Le site n’utilise pas de cookies publicitaires ou de mesure d’audience. La protection du formulaire par Django peut toutefois déposer un cookie technique nécessaire à la sécurité de son envoi.
+    </p>
+    <p>
+        Certaines ressources du site, comme la police Google Fonts et Bootstrap chargé depuis jsDelivr, sont fournies par des services externes. Leur chargement peut transmettre à ces fournisseurs des données techniques de connexion, comme votre adresse IP. Vous pouvez héberger ces ressources sur votre propre serveur si vous souhaitez éviter ces requêtes externes.
+    </p>
+{% endblock %}

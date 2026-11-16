@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Entreprise Voxeling - Opération réussie{% endblock %}
+{% block og_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
+
+{% block maincontent %}
+    <h1>Message envoyé !</h1>
+    <p>
+        Votre message a été envoyé. Vous recevrez un retour d'ici peu de temps. Merci pour votre confiance et votre patience ! <br />
+        <br />
+        HLt.
+    </p>
+    <a href="{% url 'index' %}" class="btn btn-primary col-md-4">Retour à la page d'accueil</a>
+{% endblock %}
