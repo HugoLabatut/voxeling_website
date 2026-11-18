@@ -5,27 +5,35 @@
 }
 
 body {
-    min-height: 100vh;
-    padding: 0.5rem;
     background: var(--voxeling-background);
     color: var(--voxeling-accent);
     font-family: "Source Sans 3", system-ui, sans-serif;
 }
 
 nav {
-    border-radius: 25px;
+    background-color: #1371FF;
 }
 
 nav.header {
     margin-bottom: 1rem;
+    border-bottom-right-radius: 50px;
+    border-bottom-left-radius: 50px;
 }
 
 nav.footer {
     margin-top: 1rem;
+    border-top-right-radius: 50px;
+    border-top-left-radius: 50px;
 }
 
-p {
+p, li {
     font-size: 18px;
+}
+
+.classic-link {
+    font-style: oblique;
+    font-weight: bold;
+    text-decoration: none;
 }
 
 main.container {
@@ -60,6 +68,15 @@ main a {
     color: rgba(225,225,225,255);
 }
 
+.form-control:focus {
+    background: rgba(35,35,35,255);
+    color: rgba(225,225,225,255);
+}
+
 .btn {
     border-radius: 25px;
+}
+
+.btn .btn-primary {
+    background-color: #1371FF;
 }

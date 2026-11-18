@@ -8,7 +8,7 @@
 {% block maincontent %}
     <h1>Contactons-nous</h1>
     <p>Remplissez ce formulaire avec votre besoin spécifique. Vous recevrez une réponse dans les plus brefs délais.</p>
-    <p>Les informations recueillies sont envoyées par e-mail uniquement pour répondre à votre demande. En savoir plus sur la gestion de vos données et vos droits dans la rubrique <a href="{% url 'privacy' %}">"Politique de confidentialité"</a></p>
+    <p>Les informations recueillies sont envoyées par e-mail uniquement pour répondre à votre demande. En savoir plus sur la gestion de vos données et vos droits dans la rubrique <a class="classic-link" href="{% url 'privacy' %}">"Politique de confidentialité"</a></p>
     <small>Les champs accompagnés d'une astérisque (*) sont obligatoires.</small>
     <form method="post">
         {% csrf_token %}

@@ -5,8 +5,11 @@
 {% block og_title %}Entreprise Voxeling - Accueil{% endblock %}
 {% block og_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
 
+{% load static %}
 {% block maincontent %}
-    <h1>Voxeling</h1>
+    <div class="d-flex align-items-center gap-3">
+        <img width="200" src="{% static 'voxeling_main/images/etr_vxl_logo_blue.svg' %}" /><h1 class="mb-0">Voxeling</h1>
+    </div>
     <p>
         À l'heure de l'IA, remettons l'humain au centre des choses.<br />
         Un besoin spécifique pour votre présence en ligne ? Une vitrine sur le web pour vos clients ?<br />
