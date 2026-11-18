@@ -49,3 +49,6 @@ def legal(request):
 def privacy(request):
     return render(request, "voxeling_main/privacy.html")
 
+def plan(request):
+    return render(request, "voxeling_main/plan.html")
+

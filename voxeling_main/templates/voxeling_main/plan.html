@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Entreprise Voxeling - Plan de site{% endblock %}
+{% block meta_description %}Créateur d'environnement numérique.{% endblock %}
+{% block og_title %}Entreprise Voxeling - Plan de site{% endblock %}
+{% block og_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
+
+{% load static %}
+{% block maincontent %}
+    <h1>Plan de site</h1>
+    <ul>
+        <li><a class="classic-link" href="{% url 'index' %}">Accueil</a></li>
+        <li><a class="classic-link" href="{% url 'contact' %}">Contact</a></li>
+        <li><a class="classic-link" href="{% url 'legal' %}">Mentions légales</a></li>
+        <li><a class="classic-link" href="{% url 'privacy' %}">Politique de confidentialité</a></li>
+        <li><a class="classic-link" href="{% url 'plan' %}">Plan de site</a></li>
+{% endblock %}
