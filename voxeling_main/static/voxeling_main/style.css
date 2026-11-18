@@ -80,3 +80,30 @@ main a {
 .btn .btn-primary {
     background-color: #1371FF;
 }
+
+.apparition {
+    animation: apparition 700ms ease-out both;
+}
+
+.apparition--1 { animation-delay: 100ms; }
+.apparition--2 { animation-delay: 250ms; }
+.apparition--3 { animation-delay: 400ms; }
+.apparition--4 { animation-delay: 550ms; }
+
+@keyframes apparition {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apparition {
+        animation: none;
+    }
+}
+
