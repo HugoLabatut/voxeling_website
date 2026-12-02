@@ -1,0 +1,127 @@
+type UserResponse = {
+    name: string;
+    is_staff: boolean;
+}
+
+export type ManagedUser = {
+    id: number;
+    username: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    is_staff: boolean;
+    is_active: boolean;
+    groups: string[];
+    date_joined: string;
+}
+
+export type UserUpdate = Pick<
+    ManagedUser,
+    'username' | 'first_name' | 'last_name' | 'email' | 'is_staff' | 'is_active'
+>
+
+export default class UserRepository 
+{
+    public async getCurrentUser(): Promise<UserResponse>{
+        const res = await fetch('/api/gestionara/me');
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        return res.json();
+    }
+
+    public async getUsers(): Promise<ManagedUser[]>{
+        const res = await fetch('/api/gestionara/users/');
+        if(!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        return res.json();
+    }
+
+    public async updateUser(id: number, data: UserUpdate): Promise<ManagedUser> {
+        const csrfToken = document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith('csrftoken='))
+            ?.split('=')[1];
+        
+        if (!csrfToken) {
+            throw new Error('Jeton CSRF introuvable');
+        }
+
+        const response = await fetch(`/api/gestionara/users/${id}/`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status}: ${await response.text()}`);
+        }
+
+        return response.json();
+    }
+
+    public async deleteUser(id: number): Promise<void> {
+        const csrfToken = document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith('csrftoken='))
+            ?.split('=')[1];
+        
+        if (!csrfToken) {
+            throw new Error('Jeton CSRF introuvable');
+        }
+
+        const response = await fetch(`/api/gestionara/users/${id}/`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify(id),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status}: ${await response.text()}`);
+        }
+    }
+
+    public async setUser(username: string, first_name: string, last_name: string, email: string) {
+        const csrfToken = document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith('csrftoken='))
+            ?.split('=')[1];
+        
+        if (!csrfToken) {
+            throw new Error('Jeton CSRF introuvable');
+        }
+
+        const response = await fetch('/api/gestionara/users/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify({
+                username,
+                first_name,
+                last_name,
+                email,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status}: ${await response.text()}`);
+        }
+
+        return response.json();
+    }
+}
+

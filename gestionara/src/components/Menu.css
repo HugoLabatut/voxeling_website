@@ -1,0 +1,71 @@
+body {
+    margin: 0;
+}
+
+h1 {
+    color: white;
+    padding: 1rem;
+}
+
+#menu-body {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 16rem;
+    min-height: 100vh;
+    box-sizing: border-box;
+    background-color: grey;
+    box-shadow: 5px 0px 20px 0px rgba(0,0,0,0.53);
+}
+
+#menu-nav-list {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.menu-nav-link {
+    text-decoration: none;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1rem;
+    color: white;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.menu-nav-link:hover {
+    background-color: darkgrey;
+    color: black;
+}
+
+.menu-logout-form {
+    margin-top: auto;
+}
+
+.menu-logout-button {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1rem;
+    box-sizing: border-box;
+    cursor: pointer;
+    background-color: red;
+    color: white;
+    border: none;
+}
+
+.menu-logout-button:hover {
+    background-color: rgb(134, 0, 0);
+}
+
+#gestionara-copyright {
+    color: white;
+    padding: 0.5rem;
+}
+

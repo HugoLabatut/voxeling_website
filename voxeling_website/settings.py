@@ -62,7 +62,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'voxeling_main'
+    'voxeling_main',
+    'django_vite',
+    'rest_framework'
 ]
 
 MIDDLEWARE = [
@@ -156,3 +158,18 @@ SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 """
+
+# Django Vite configuration
+
+DJANGO_VITE = {
+    "default": {
+        "dev_mode": DEBUG,
+        "dev_server_host": "localhost",
+        "dev_server_port": 5173
+    }
+}
+
+
+LOGIN_URL = "gestionara-login"
+LOGIN_REDIRECT_URL = "gestionara"
+LOGOUT_REDIRECT_URL = "gestionara-login"

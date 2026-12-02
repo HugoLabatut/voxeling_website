@@ -1,0 +1,31 @@
+import './App.css';
+import Menu from './components/Menu';
+import HomePage from './pages/HomePage';
+import UsersPage from './pages/UsersPage';
+import UserSettingsPage from './pages/UserSettingsPage';
+import NotFoundPage from './pages/404';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import SiteSettingsPage from './pages/SiteSettingsPage';
+import ContentPage from './pages/ContentPage';
+
+function App() {
+  return (
+    <BrowserRouter basename="gestionara">
+        <div className="app-layout">
+          <Menu />
+          <main>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/content" element={<ContentPage />} />
+              <Route path="/users" element={<UsersPage />} />
+              <Route path="/user-settings" element={<UserSettingsPage />} />
+              <Route path="/site-settings" element={<SiteSettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </main>
+        </div>
+    </BrowserRouter>
+  )
+}
+
+export default App

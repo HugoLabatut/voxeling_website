@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block maincontent %}
+<h2>Accéder à Gestionara</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Se connecter</button>
+</form>
+{% endblock %}
