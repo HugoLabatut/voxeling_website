@@ -7,6 +7,8 @@ import NotFoundPage from './pages/404';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SiteSettingsPage from './pages/SiteSettingsPage';
 import ContentPage from './pages/ContentPage';
+import PageEditorPage from './pages/PageEditorPage';
+import MediaPage from './pages/MediaPage';
 
 function App() {
   return (
@@ -17,6 +19,8 @@ function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/content" element={<ContentPage />} />
+              <Route path="/content/:pageId" element={<PageEditorPage />} />
+              <Route path="/media" element={<MediaPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/user-settings" element={<UserSettingsPage />} />
               <Route path="/site-settings" element={<SiteSettingsPage />} />

@@ -47,7 +47,7 @@ export default function AdminUserSettingsWdw({
             onSaved(updatedUser);
             setSuccess(true);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'La modification a échouée.');
+            setError(err instanceof Error ? err.message : 'La modification a échoué.');
         }
     }
 
@@ -72,6 +72,7 @@ export default function AdminUserSettingsWdw({
                     <button className="btn-dan" type="button" onClick={onClose}><CircleX size={18} aria-hidden="true"/></button>
                 </div>
                 <div className="basic-window-content">
+                    {error && <p role="alert">{error}</p>}
                     <form className="gestionara-form" onSubmit={handleSubmit}>
                         <div className="gestionara-form-row">
                             <label className="gestionara-form-label" htmlFor={`username-${userId}`}>Nom d’utilisateur :</label>

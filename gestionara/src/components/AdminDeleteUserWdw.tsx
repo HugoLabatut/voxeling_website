@@ -1,6 +1,5 @@
-import UserRepository, { type ManagedUser } from "../core/repositories/UserRepository";
-import { CircleX } from "lucide-react";
-import { useState, type SubmitEvent } from 'react';
+import UserRepository from "../core/repositories/UserRepository";
+import { useState } from 'react';
 
 type AdminDeleteUserWdwProps = {
     id: number,
@@ -50,6 +49,7 @@ export default function AdminDeleteUserWdw({
                         <p className="basic-window-title">Supprimer <i>{username}</i></p>
                     </div>
                     <div className="basic-window-content">
+                        {error && <p role="alert">{error}</p>}
                         <p>Voulez-vous supprimer l'utilisateur <b>{username}</b> ?</p>
                         <p><b>ATTENTION ! </b>Cette action est irréversible.</p>
                         <button type="button" onClick={handleDelete} className="btn-prim">Oui</button>

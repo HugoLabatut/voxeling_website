@@ -1,0 +1,179 @@
+import { ArrowLeft, Eye, Save } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import PageRepository, { PAGE_STATUS_LABELS, type PageDetail, type PageStatus, type PageUpdate } from '../core/repositories/PageRepository';
+import MediaRepository, { type MediaItem } from '../core/repositories/MediaRepository';
+import UserRepository, { type UserResponse } from '../core/repositories/UserRepository';
+import BlockEditor from '../components/BlockEditor';
+
+type StatusAction = {
+    status: PageStatus;
+    label: string;
+}
+
+function availableActions(page: PageDetail, user: UserResponse): StatusAction[] {
+    const actions: StatusAction[] = [];
+
+    if (page.status === 'draft' && user.validation_enabled) {
+        actions.push({ status: 'review', label: 'Envoyer en relecture' });
+    }
+    if (user.can_publish && page.status !== 'published') {
+        actions.push({ status: 'published', label: 'Publier maintenant' });
+    }
+    if (page.status === 'review' && user.can_review) {
+        actions.push({ status: 'draft', label: 'Renvoyer en brouillon' });
+    }
+    if (['published', 'scheduled', 'archived'].includes(page.status) && user.can_publish) {
+        actions.push({ status: 'draft', label: 'Repasser en brouillon' });
+    }
+    if (['published', 'scheduled'].includes(page.status) && user.can_publish) {
+        actions.push({ status: 'archived', label: 'Archiver' });
+    }
+    return actions;
+}
+
+function toDraft(page: PageDetail): Required<PageUpdate> {
+    return {
+        title: page.title,
+        slug: page.slug,
+        content: page.content,
+        seo_title: page.seo_title,
+        seo_description: page.seo_description,
+        noindex: page.noindex,
+    };
+}
+
+export default function PageEditorPage() {
+    const { pageId } = useParams();
+    const id = Number(pageId);
+
+    const [page, setPage] = useState<PageDetail | null>(null);
+    const [user, setUser] = useState<UserResponse | null>(null);
+    const [media, setMedia] = useState<MediaItem[]>([]);
+    const [draft, setDraft] = useState<Required<PageUpdate> | null>(null);
+    const [dirty, setDirty] = useState(false);
+    const [scheduledAt, setScheduledAt] = useState('');
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+
+    const loadMedia = useCallback(() => {
+        new MediaRepository()
+        .getMedia()
+        .then(setMedia)
+        .catch(() => setError('Impossible de charger la médiathèque.'))
+    }, []);
+
+    useEffect(() => {
+        Promise.all([
+            new PageRepository().getPage(id),
+            new UserRepository().getCurrentUser(),
+        ])
+        .then(([loadedPage, currentUser]) => {
+            setPage(loadedPage);
+            setDraft(toDraft(loadedPage));
+            setUser(currentUser);
+        })
+        .catch(() => setError('Impossible de charger cette page.'))
+        loadMedia();
+    }, [id, loadMedia]);
+
+    if (!page || !user || !draft) {
+        return(
+            <div className="page">
+                {error ? <p role="alert">{error}</p> : <p>Chargement...</p>}
+            </div>
+        );
+    }
+
+    const locked = ['published', 'scheduled'].includes(page.status) && !user.can_publish;
+
+    function edit(changes: PageUpdate) {
+        setDraft((current) => current && { ...current, ...changes });
+        setDirty(true);
+    }
+
+    async function handleSave() {
+        if (!draft) {
+            return;
+        }
+        setError('');
+        setMessage('');
+
+        try {
+            const savedPage = await new PageRepository().updatePage(id, draft);
+            setPage(savedPage);
+            setDraft(toDraft(savedPage));
+            setDirty(false);
+            setMessage('Page enregistrée.');
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "L'enregistrement a échoué.");
+        }
+    }
+
+    async function changeStatus(status: PageStatus, publishedAt: string | null = null) {
+        setError('');
+        setMessage('');
+
+        try {
+            const updatedPage = await new PageRepository().setStatus(id, status, publishedAt);
+            setPage(updatedPage);
+            setMessage(`Statut : ${PAGE_STATUS_LABELS[updatedPage.status]}.`);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Le changement de statut a échoué.');
+        }
+    }
+
+    return(
+        <div className="page">
+            <Link to="/content" className="page-back-link"><ArrowLeft size={18} aria-hidden="true" /> Retour aux contenus</Link>
+
+            <div className="page-status-bar">
+                <span>
+                    Statut : <b>{PAGE_STATUS_LABELS[page.status]}</b>
+                    {page.is_live ? ' (en ligne)' : ''}
+                    {page.status === 'scheduled' && page.published_at && ` le ${new Date(page.published_at).toLocaleString('fr-FR')}`}
+                </span>
+                <button type="button" className="btn-prim" disabled={locked || !dirty} onClick={handleSave}><Save size={18} aria-hidden="true" /> {dirty ? 'Enregistrer' : 'Enregistré'}</button>
+                <a className="btn-prim" href={`/gestionara/preview/${page.id}/`} target="_blank" rel="noreferrer"><Eye size={18} aria-hidden="true" /> Prévisualiser</a>
+                {availableActions(page, user).map((action) => (
+                    <button key={action.label} type="button" className="btn-prim" disabled={dirty} onClick={() => changeStatus(action.status)}>{action.label}</button>
+                ))}
+                {user.can_publish && page.status !== 'published' && (
+                    <span className="page-schedule">
+                        <input type="datetime-local" aria-label="Date de publication programmée" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} />
+                        <button type="button" className="btn-prim" disabled={dirty || !scheduledAt} onClick={() => changeStatus('scheduled', new Date(scheduledAt).toISOString())}>Programmer</button>
+                    </span>
+                )}
+            </div>
+            {dirty && <p>Enregistrez vos modifications avant de changer le statut.</p>}
+            {locked && <p role="status">Cette page est en ligne : seul un publieur peut la modifier.</p>}
+            {error && <p role="alert" className="page-error">{error}</p>}
+            {message && <p role="status">{message}</p>}
+
+            <fieldset disabled={locked} className="page-editor-fieldset">
+                <BlockEditor
+                    title={draft.title}
+                    blocks={draft.content}
+                    media={media}
+                    onTitleChange={(title) => edit({ title })}
+                    onChange={(content) => edit({ content })}
+                    onMediaChanged={loadMedia}
+                    sidebar={
+                        <div className="editor-sidebar-section">
+                            <h3>Paramètres de la page</h3>
+                            <label htmlFor="slug">Adresse</label>
+                            <input className="gestionara-form-textinput" type="text" id="slug" required pattern="[a-z0-9\-]+" value={draft.slug} onChange={(event) => edit({ slug: event.target.value })} />
+                            <label htmlFor="seo_title">Titre pour les moteurs de recherche</label>
+                            <input className="gestionara-form-textinput" type="text" id="seo_title" maxLength={255} placeholder={draft.title} value={draft.seo_title} onChange={(event) => edit({ seo_title: event.target.value })} />
+                            <label htmlFor="seo_description">Description</label>
+                            <textarea className="gestionara-form-textarea" id="seo_description" maxLength={300} rows={4} value={draft.seo_description} onChange={(event) => edit({ seo_description: event.target.value })} />
+                            <label>
+                                <input className="gestionara-form-checkbox" type="checkbox" checked={draft.noindex} onChange={(event) => edit({ noindex: event.target.checked })} /> Masquer aux moteurs de recherche
+                            </label>
+                        </div>
+                    }
+                />
+            </fieldset>
+        </div>
+    );
+}

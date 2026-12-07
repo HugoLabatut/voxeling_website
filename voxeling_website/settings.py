@@ -25,7 +25,7 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DEBUG_STATE", "true").lower() == "true"
+DEBUG = os.environ.get("DEBUG_STATE", "false").lower() == "true"
 
 ALLOWED_HOSTS = [
     '135.125.226.153',
@@ -91,6 +91,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'voxeling_main.context_processors.site_menus',
             ],
         },
     },
@@ -152,20 +153,60 @@ STATIC_URL = 'static/'
 
 STATIC_ROOT = "/var/www/voxeling-static"
 
-"""
+# Fichiers envoyés depuis la médiathèque de Gestionara
+# En production : MEDIA_ROOT=/var/www/voxeling-media dans le .env, servi par nginx
+
+MEDIA_URL = "media/"
+
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or BASE_DIR / "media"
+
+GESTIONARA_MEDIA_MAX_SIZE = 5 * 1024 * 1024
+
+# HTTPS derrière le reverse proxy (nginx doit envoyer X-Forwarded-Proto)
+# Nécessaire pour que les liens envoyés par e-mail soient en https://
+
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+"""
 SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
 """
 
 # Django Vite configuration
+
+GESTIONARA_DIST_DIR = BASE_DIR / "gestionara" / "dist"
+
+# Build de Gestionara copié dans STATIC_ROOT par collectstatic
+STATICFILES_DIRS = [
+    GESTIONARA_DIST_DIR
+]
 
 DJANGO_VITE = {
     "default": {
         "dev_mode": DEBUG,
         "dev_server_host": "localhost",
-        "dev_server_port": 5173
+        "dev_server_port": 5173,
+        "manifest_path": GESTIONARA_DIST_DIR / ".vite" / "manifest.json"
+    }
+}
+
+
+# Django REST Framework configuration
+# Session uniquement : pas d'authentification HTTP Basic sur l'API
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication"
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated"
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.UserRateThrottle"
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "user": "120/min"
     }
 }
 

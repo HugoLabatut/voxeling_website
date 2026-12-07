@@ -20,6 +20,48 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.urls import reverse
 from rest_framework import status
+from django.db import transaction
+from smtplib import SMTPException
+from django.contrib.auth import views as auth_views
+from django.core.cache import cache
+from django.http import Http404
+from .models import Page, Media, MenuItem, SiteSettings
+from .serializers import PageListSerializer, PageSerializer, PageStatusSerializer
+from .serializers import MediaSerializer, MenuItemSerializer, SiteSettingsSerializer
+from .blocks import blocks_for_display
+from . import workflow
+
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+
+class GestionaraLoginView(auth_views.LoginView):
+    template_name = "registration/login.html"
+
+    def get_attempts_key(self):
+        username = self.request.POST.get("username", "").strip().lower()
+        return f"gestionara-login-attempts:{username}"
+
+    def post(self, request, *args, **kwargs):
+        # Compte bloqué : on ne vérifie même pas le mot de passe
+        if cache.get(self.get_attempts_key(), 0) >= LOGIN_MAX_ATTEMPTS:
+            return self.render_to_response(
+                self.get_context_data(
+                    form=self.get_form_class()(request),
+                    lockout_error="Trop de tentatives de connexion. Réessayez dans 15 minutes."
+                ),
+                status=status.HTTP_429_TOO_MANY_REQUESTS
+            )
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        attempts_key = self.get_attempts_key()
+        cache.add(attempts_key, 0, LOGIN_LOCKOUT_SECONDS)
+        cache.incr(attempts_key)
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        cache.delete(self.get_attempts_key())
+        return super().form_valid(form)
 
 class GestionaraPermission(BasePermission):
     def has_permission(self, request, view):
@@ -34,9 +76,13 @@ class GestionaraPermission(BasePermission):
 @permission_classes([GestionaraPermission])
 def current_user(request):
     name = request.user.get_full_name().strip() or request.user.get_username()
+    site_settings = SiteSettings.load()
     return Response({
         "name": request.user.get_username(),
-        "is_staff": request.user.is_staff
+        "is_staff": request.user.is_staff,
+        "can_publish": workflow.can_publish(request.user, site_settings),
+        "can_review": workflow.can_review(request.user, site_settings),
+        "validation_enabled": site_settings.validation_enabled
     })
 
 @api_view(["GET", "POST"])
@@ -45,24 +91,33 @@ def users(request):
     if request.method == "POST":
         serializer = UserCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
 
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
-        link = request.build_absolute_uri(
-            reverse(
-                "gestionara-set-password",
-                kwargs={"uidb64": uid, "token": token},
+        # L'utilisateur n'est conservé que si l'e-mail de mot de passe est bien parti
+        try:
+            with transaction.atomic():
+                user = serializer.save()
+
+                uid = urlsafe_base64_encode(force_bytes(user.pk))
+                token = default_token_generator.make_token(user)
+                link = request.build_absolute_uri(
+                    reverse(
+                        "gestionara-set-password",
+                        kwargs={"uidb64": uid, "token": token},
+                    )
+                )
+
+                send_mail(
+                    "Définir votre mot de passe Gestionara",
+                    f"Bonjour {user.username}, définissez votre mot de passe avec le lien suivant : {link}",
+                    settings.DEFAULT_FROM_EMAIL,
+                    [user.email],
+                    fail_silently=False,
+                )
+        except (SMTPException, OSError):
+            return Response(
+                {"detail": "L'e-mail de définition du mot de passe n'a pas pu être envoyé. L'utilisateur n'a pas été créé."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
-        )
-
-        send_mail(
-            "Définir votre mot de passe Gestionara",
-            f"Bonjour {user.username}, définissez votre mot de passe avec le lien suivant : {link}",
-            settings.DEFAULT_FROM_EMAIL,
-            [user.email],
-            fail_silently=False,
-        )
 
         return Response(
             ManagedUserSerializer(user).data,
@@ -105,10 +160,154 @@ def update_user(request, user_id):
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    if user.is_superuser and not request.user.is_superuser:
+        return Response(
+            {"detail": "Seul un superuser peut modifier ce compte."},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
     serializer = UserUpdateSerializer(user, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+
+    new_is_staff = serializer.validated_data.get("is_staff", user.is_staff)
+    new_is_active = serializer.validated_data.get("is_active", user.is_active)
+
+    if user.pk == request.user.pk and not (new_is_staff and new_is_active):
+        return Response(
+            {"detail": "Vous ne pouvez pas retirer votre statut STAFF ni désactiver votre propre compte."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    if new_is_staff != user.is_staff and not request.user.is_superuser:
+        return Response(
+            {"detail": "Seul un superuser peut modifier le statut STAFF."},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    serializer.save()
+    return Response(serializer.data)
+
+# API CMS
+
+def forbidden(detail):
+    return Response({"detail": detail}, status=status.HTTP_403_FORBIDDEN)
+
+@api_view(["GET", "POST"])
+@permission_classes([GestionaraPermission])
+def pages(request):
+    if request.method == "POST":
+        serializer = PageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        page = serializer.save(author=request.user)
+        return Response(PageSerializer(page).data, status=status.HTTP_201_CREATED)
+
+    queryset = Page.objects.select_related("author")
+    return Response(PageListSerializer(queryset, many=True).data)
+
+@api_view(["GET", "PATCH", "DELETE"])
+@permission_classes([GestionaraPermission])
+def page_detail(request, page_id):
+    page = get_object_or_404(Page.objects.select_related("author"), pk=page_id)
+
+    if request.method == "GET":
+        return Response(PageSerializer(page).data)
+
+    if not workflow.can_edit(request.user, page):
+        return forbidden("Cette page est en ligne : seul un publieur peut la modifier ou la supprimer.")
+
+    if request.method == "DELETE":
+        page.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = PageSerializer(page, data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data)
+
+@api_view(["POST"])
+@permission_classes([GestionaraPermission])
+def page_status(request, page_id):
+    page = get_object_or_404(Page, pk=page_id)
+    serializer = PageStatusSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    target = serializer.validated_data["status"]
+    published_at = serializer.validated_data.get("published_at")
+
+    error = workflow.transition_error(page, target, request.user, published_at)
+    if error:
+        return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
+
+    workflow.apply_transition(page, target, published_at)
+    return Response(PageSerializer(page).data)
+
+@api_view(["GET", "POST"])
+@permission_classes([GestionaraPermission])
+def media(request):
+    if request.method == "POST":
+        serializer = MediaSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save(uploaded_by=request.user)
+        return Response(MediaSerializer(item).data, status=status.HTTP_201_CREATED)
+
+    return Response(MediaSerializer(Media.objects.all(), many=True).data)
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([GestionaraPermission])
+def media_detail(request, media_id):
+    item = get_object_or_404(Media, pk=media_id)
+
+    if request.method == "DELETE":
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = MediaSerializer(item, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)
+
+@api_view(["GET", "POST"])
+@permission_classes([GestionaraPermission])
+def menus(request):
+    if request.method == "POST":
+        if not request.user.is_staff:
+            return forbidden("Réservé aux administrateurs.")
+        serializer = MenuItemSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    queryset = MenuItem.objects.select_related("page")
+    return Response(MenuItemSerializer(queryset, many=True).data)
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAdminUser])
+def menu_detail(request, item_id):
+    item = get_object_or_404(MenuItem, pk=item_id)
+
+    if request.method == "DELETE":
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = MenuItemSerializer(item, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)
+
+@api_view(["GET", "PATCH"])
+@permission_classes([GestionaraPermission])
+def site_settings(request):
+    current = SiteSettings.load()
+
+    if request.method == "PATCH":
+        if not request.user.is_staff:
+            return forbidden("Réservé aux administrateurs.")
+        serializer = SiteSettingsSerializer(current, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    return Response(SiteSettingsSerializer(current).data)
 
 # Create your views here.
 
@@ -170,3 +369,30 @@ def gestionara(request, route=None):
     return render(request, "gestionara/index.html")
 
 
+
+def render_cms_page(request, page, preview=False):
+    blocks = blocks_for_display(page.content)
+    context = {
+        "page": page,
+        "blocks": blocks,
+        "preview": preview
+    }
+    if any(block["type"] == "contact_form" for block in blocks):
+        context["form"] = ClientContactForm()
+    return render(request, "voxeling_main/cms_page.html", context)
+
+def cms_page(request, slug):
+    page = get_object_or_404(Page, slug=slug)
+    if not page.is_live():
+        raise Http404
+    return render_cms_page(request, page)
+
+@login_required(login_url="gestionara-login")
+def gestionara_preview(request, page_id):
+    if not (
+        request.user.is_staff
+        or request.user.groups.filter(name="Employee").exists()
+    ):
+        raise PermissionDenied
+    page = get_object_or_404(Page, pk=page_id)
+    return render_cms_page(request, page, preview=True)

@@ -8,7 +8,7 @@
         <title>{% block title %}Entreprise Voxeling{% endblock %}</title>
         <meta name="description"
           content="{% block meta_description %}Créateur d'environnement numérique{% endblock %}">
-        <meta name="robots" content="index, follow">
+        <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
 
         <meta property="og:locale" content="fr_FR">
         <meta property="og:type" content="website">

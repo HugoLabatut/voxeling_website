@@ -1,6 +1,9 @@
-type UserResponse = {
+export type UserResponse = {
     name: string;
     is_staff: boolean;
+    can_publish: boolean;
+    can_review: boolean;
+    validation_enabled: boolean;
 }
 
 export type ManagedUser = {

@@ -10,6 +10,9 @@
                     <li><a class="nav-link active" href="{% url 'legal' %}">Mentions légales</a></li>
                     <li><a class="nav-link active" href="{% url 'privacy' %}">Politique de confidentialité</a></li>
                     <li><a class="nav-link active" href="{% url 'plan' %}">Plan de site</a></li>
+                    {% for item in footer_menu %}
+                    <li><a class="nav-link active" href="{{ item.get_url }}">{{ item.label }}</a></li>
+                    {% endfor %}
                 </ul>
             </div>
             <div class="col-12 col-md-3">

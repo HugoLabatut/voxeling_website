@@ -14,6 +14,15 @@ urlpatterns = [
     path("api/gestionara/users/", views.users, name="gestionara-users"),
     path("api/gestionara/users/<int:user_id>/", views.update_user, name="gestionara-update-user"),
 
+    path("api/gestionara/pages/", views.pages, name="gestionara-pages"),
+    path("api/gestionara/pages/<int:page_id>/", views.page_detail, name="gestionara-page-detail"),
+    path("api/gestionara/pages/<int:page_id>/status/", views.page_status, name="gestionara-page-status"),
+    path("api/gestionara/media/", views.media, name="gestionara-media"),
+    path("api/gestionara/media/<int:media_id>/", views.media_detail, name="gestionara-media-detail"),
+    path("api/gestionara/menus/", views.menus, name="gestionara-menus"),
+    path("api/gestionara/menus/<int:item_id>/", views.menu_detail, name="gestionara-menu-detail"),
+    path("api/gestionara/settings/", views.site_settings, name="gestionara-settings"),
+
     path(
         "gestionara/set-password/<uidb64>/<token>/",
         auth_views.PasswordResetConfirmView.as_view(
@@ -26,7 +35,7 @@ urlpatterns = [
     path('gestionara/', views.gestionara, name="gestionara"),
 
     path('gestionara/login/',
-             auth_views.LoginView.as_view(template_name="registration/login.html"),
+             views.GestionaraLoginView.as_view(),
              name="gestionara-login"
     ),
 
@@ -34,6 +43,10 @@ urlpatterns = [
          auth_views.LogoutView.as_view(),
          name="gestionara-logout"
     ),
+    path('gestionara/preview/<int:page_id>/', views.gestionara_preview, name="gestionara-preview"),
     path('gestionara/<path:route>', views.gestionara),
+
+    # Pages du CMS : toujours en dernier, après les adresses fixes du site
+    path('<slug:slug>/', views.cms_page, name="cms-page"),
 ]
 

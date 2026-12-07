@@ -1,6 +1,6 @@
 import './Menu.css'
 import {NavLink} from 'react-router-dom';
-import {House, Users, LogOut, Settings, UserCog, TextInitial} from 'lucide-react'
+import {House, Users, LogOut, Settings, UserCog, TextInitial, Images} from 'lucide-react'
 import {useState, useEffect} from 'react';
 import UserRepository from '../core/repositories/UserRepository';
 import packageInfo from '../../package.json'
@@ -26,6 +26,7 @@ export default function Menu() {
         <>
             <section id="menu-body">
                 <h1>Gestionara</h1>
+                {error && <p role="alert">{error}</p>}
                 <nav id="menu-nav">
                     <ul id="menu-nav-list">
                         <li>
@@ -36,6 +37,10 @@ export default function Menu() {
                             <NavLink to="/content" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
                                 <TextInitial size={18} aria-hidden="true" />
                                 <span>Contenus</span>
+                            </NavLink>
+                            <NavLink to="/media" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                                <Images size={18} aria-hidden="true" />
+                                <span>Médiathèque</span>
                             </NavLink>
                             {isStaff && (
                             <NavLink to="/users" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>

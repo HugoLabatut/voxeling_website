@@ -1,0 +1,247 @@
+import './BlockEditor.css';
+import {
+    closestCenter,
+    DndContext,
+    DragOverlay,
+    KeyboardSensor,
+    PointerSensor,
+    useDroppable,
+    useSensor,
+    useSensors,
+    type Announcements,
+    type DragEndEvent,
+    type DragOverEvent,
+    type DragStartEvent,
+} from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useState, type ReactNode } from 'react';
+import type { Block, BlockType } from '../core/repositories/PageRepository';
+import type { MediaItem } from '../core/repositories/MediaRepository';
+import { BLOCK_ICONS, BLOCK_LABELS, newBlock } from '../core/blocks';
+import BlockPalette from './BlockPalette';
+import SortableBlock from './SortableBlock';
+import MediaPickerWdw from './MediaPickerWdw';
+
+type BlockEditorProps = {
+    title: string;
+    blocks: Block[];
+    media: MediaItem[];
+    sidebar: ReactNode;
+    onTitleChange: (title: string) => void;
+    onChange: (blocks: Block[]) => void;
+    onMediaChanged: () => void;
+}
+
+const END_ZONE = 'canvas-end';
+
+function paletteType(id: string | number): BlockType | null {
+    const value = String(id);
+    return value.startsWith('palette-') ? value.slice('palette-'.length) as BlockType : null;
+}
+
+function CanvasEndZone({ empty }: { empty: boolean }) {
+    const { setNodeRef, isOver } = useDroppable({ id: END_ZONE });
+
+    return(
+        <div ref={setNodeRef} className={`canvas-dropzone${isOver ? ' over' : ''}`}>
+            {empty ? 'Glissez un premier bloc ici' : 'Déposez un bloc ici pour l\'ajouter à la fin'}
+        </div>
+    );
+}
+
+export default function BlockEditor({
+    title,
+    blocks,
+    media,
+    sidebar,
+    onTitleChange,
+    onChange,
+    onMediaChanged,
+}: BlockEditorProps) {
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [draggedType, setDraggedType] = useState<BlockType | null>(null);
+    const [insertBefore, setInsertBefore] = useState<string | null>(null);
+    const [pickingFor, setPickingFor] = useState<Block | null>(null);
+
+    const sensors = useSensors(
+        // 6 px avant de démarrer : un simple clic dans un champ reste un clic
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    function blockLabel(id: string | number) {
+        const type = paletteType(id);
+        if (type) {
+            return `nouveau bloc ${BLOCK_LABELS[type]}`;
+        }
+        const index = blocks.findIndex((block) => block.id === id);
+        return index === -1 ? 'bloc' : `bloc ${index + 1} (${BLOCK_LABELS[blocks[index].type]})`;
+    }
+
+    const announcements: Announcements = {
+        onDragStart: ({ active }) => `Déplacement du ${blockLabel(active.id)}.`,
+        onDragOver: ({ active, over }) => over ? `Le ${blockLabel(active.id)} survole le ${blockLabel(over.id)}.` : `Le ${blockLabel(active.id)} est hors de la page.`,
+        onDragEnd: ({ active, over }) => over ? `Le ${blockLabel(active.id)} est déposé.` : `Le ${blockLabel(active.id)} est relâché hors de la page.`,
+        onDragCancel: ({ active }) => `Déplacement du ${blockLabel(active.id)} annulé.`,
+    };
+
+    function update(updated: Block) {
+        onChange(blocks.map((block) => block.id === updated.id ? updated : block));
+    }
+
+    function insert(type: BlockType, index: number) {
+        const block = newBlock(type);
+        const updated = [...blocks];
+        updated.splice(index, 0, block);
+        onChange(updated);
+        setSelectedId(block.id);
+    }
+
+    function move(index: number, offset: number) {
+        const target = index + offset;
+        if (target >= 0 && target < blocks.length) {
+            onChange(arrayMove(blocks, index, target));
+        }
+    }
+
+    function remove(id: string) {
+        onChange(blocks.filter((block) => block.id !== id));
+        setSelectedId(null);
+    }
+
+    // Position d'insertion d'un bloc venu de la palette : avant ou après le bloc survolé
+    function dropIndex(event: DragOverEvent | DragEndEvent): number | null {
+        const { active, over } = event;
+        if (!over) {
+            return null;
+        }
+        if (over.id === END_ZONE) {
+            return blocks.length;
+        }
+        const index = blocks.findIndex((block) => block.id === over.id);
+        if (index === -1) {
+            return null;
+        }
+        const dragged = active.rect.current.translated;
+        const below = dragged !== null && dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2;
+        return below ? index + 1 : index;
+    }
+
+    function handleDragStart(event: DragStartEvent) {
+        setDraggedType(paletteType(event.active.id));
+    }
+
+    function handleDragOver(event: DragOverEvent) {
+        if (!paletteType(event.active.id)) {
+            return;
+        }
+        const index = dropIndex(event);
+        setInsertBefore(index !== null && index < blocks.length ? blocks[index].id : null);
+    }
+
+    function handleDragEnd(event: DragEndEvent) {
+        const type = paletteType(event.active.id);
+        setDraggedType(null);
+        setInsertBefore(null);
+
+        if (type) {
+            const index = dropIndex(event);
+            if (index !== null) {
+                insert(type, index);
+            }
+            return;
+        }
+
+        const { active, over } = event;
+        if (!over || active.id === over.id) {
+            return;
+        }
+        const from = blocks.findIndex((block) => block.id === active.id);
+        const to = over.id === END_ZONE ? blocks.length - 1 : blocks.findIndex((block) => block.id === over.id);
+        if (from !== -1 && to !== -1) {
+            onChange(arrayMove(blocks, from, to));
+        }
+    }
+
+    const DraggedIcon = draggedType ? BLOCK_ICONS[draggedType] : null;
+
+    return(
+        <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            accessibility={{
+                announcements,
+                screenReaderInstructions: {
+                    draggable: 'Pour déplacer un bloc, appuyez sur Espace, utilisez les flèches haut et bas, puis Espace pour le déposer ou Échap pour annuler.',
+                },
+            }}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => { setDraggedType(null); setInsertBefore(null); }}
+        >
+            <div className="editor-layout">
+                <div className="site-canvas">
+                    <textarea
+                        className="site-editable site-title"
+                        aria-label="Titre de la page"
+                        placeholder="Titre de la page"
+                        required
+                        rows={1}
+                        value={title}
+                        // Un titre tient sur une ligne : Entrée ne crée pas de retour à la ligne
+                        onChange={(event) => onTitleChange(event.target.value.replace(/\n/g, ' '))}
+                    />
+                    <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
+                        {blocks.map((block, index) => (
+                            <SortableBlock
+                                key={block.id}
+                                block={block}
+                                index={index}
+                                count={blocks.length}
+                                media={media}
+                                selected={selectedId === block.id}
+                                showInsertMarker={insertBefore === block.id}
+                                onSelect={() => setSelectedId(block.id)}
+                                onChange={update}
+                                onMove={(offset) => move(index, offset)}
+                                onRemove={() => remove(block.id)}
+                                onPickMedia={setPickingFor}
+                            />
+                        ))}
+                    </SortableContext>
+                    <CanvasEndZone empty={blocks.length === 0} />
+                </div>
+
+                <aside className="editor-sidebar">
+                    <BlockPalette onAdd={(type) => insert(type, blocks.length)} />
+                    {sidebar}
+                </aside>
+            </div>
+
+            <DragOverlay dropAnimation={null}>
+                {draggedType && DraggedIcon && (
+                    <div className="palette-item palette-overlay">
+                        <DraggedIcon size={20} aria-hidden="true" />
+                        {BLOCK_LABELS[draggedType]}
+                    </div>
+                )}
+            </DragOverlay>
+
+            {pickingFor && (
+                <MediaPickerWdw
+                    multiple={pickingFor.type === 'gallery'}
+                    selected={pickingFor.type === 'gallery' ? pickingFor.media : []}
+                    onClose={() => { setPickingFor(null); onMediaChanged(); }}
+                    onPicked={(mediaIds) => {
+                        if (pickingFor.type === 'gallery') {
+                            update({ ...pickingFor, media: mediaIds });
+                        } else if (pickingFor.type === 'image') {
+                            update({ ...pickingFor, media: mediaIds[0] ?? null });
+                        }
+                    }}
+                />
+            )}
+        </DndContext>
+    );
+}

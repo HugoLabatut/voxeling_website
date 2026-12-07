@@ -14,10 +14,16 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
-    path('', include("voxeling_main.urls")),
+    # Avant le site : les pages du CMS captent toutes les autres adresses
     path('admin/', admin.site.urls),
+    path('', include("voxeling_main.urls")),
 ]
+
+# Images de la médiathèque en développement (servies par nginx en production)
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
