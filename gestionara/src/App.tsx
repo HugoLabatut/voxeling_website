@@ -9,9 +9,12 @@ import SiteSettingsPage from './pages/SiteSettingsPage';
 import ContentPage from './pages/ContentPage';
 import PageEditorPage from './pages/PageEditorPage';
 import MediaPage from './pages/MediaPage';
+import SiteStylePage from './pages/SiteStylePage';
+import I18nProvider from './components/I18nProvider';
 
 function App() {
   return (
+    <I18nProvider>
     <BrowserRouter basename="gestionara">
         <div className="app-layout">
           <Menu />
@@ -24,11 +27,13 @@ function App() {
               <Route path="/users" element={<UsersPage />} />
               <Route path="/user-settings" element={<UserSettingsPage />} />
               <Route path="/site-settings" element={<SiteSettingsPage />} />
+              <Route path="/site-style" element={<SiteStylePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
         </div>
     </BrowserRouter>
+    </I18nProvider>
   )
 }
 

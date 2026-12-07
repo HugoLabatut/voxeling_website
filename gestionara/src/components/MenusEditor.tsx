@@ -2,6 +2,7 @@ import { PlusCircle, Save, Trash } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import SiteRepository, { type MenuItem, type MenuItemData, type MenuLocation } from '../core/repositories/SiteRepository';
 import PageRepository, { type PageSummary } from '../core/repositories/PageRepository';
+import { useSiteLanguages } from '../core/siteLanguages';
 
 const LOCATIONS: Record<MenuLocation, string> = {
     header: 'En-tête',
@@ -9,12 +10,13 @@ const LOCATIONS: Record<MenuLocation, string> = {
 };
 
 // Lit une ligne du formulaire : une page du site OU un lien libre
-function readMenuForm(form: HTMLFormElement, location: MenuLocation): MenuItemData {
+function readMenuForm(form: HTMLFormElement, location: MenuLocation, language: string): MenuItemData {
     const formData = new FormData(form);
     const page = String(formData.get('page') ?? '');
 
     return {
         location,
+        language,
         label: String(formData.get('label') ?? ''),
         page: page ? Number(page) : null,
         url: page ? '' : String(formData.get('url') ?? ''),
@@ -26,6 +28,11 @@ export default function MenusEditor() {
     const [items, setItems] = useState<MenuItem[]>([]);
     const [pages, setPages] = useState<PageSummary[]>([]);
     const [error, setError] = useState('');
+    const [chosenLanguage, setChosenLanguage] = useState('');
+    const siteLanguages = useSiteLanguages();
+    // Chaque langue a ses propres menus
+    const language = chosenLanguage || siteLanguages?.default_language || 'fr';
+    const languagePages = pages.filter((page) => page.language === language);
 
     useEffect(() => {
         Promise.all([
@@ -44,7 +51,7 @@ export default function MenusEditor() {
         setError('');
 
         try {
-            const updated = await new SiteRepository().updateMenuItem(item.id, readMenuForm(event.currentTarget, item.location));
+            const updated = await new SiteRepository().updateMenuItem(item.id, readMenuForm(event.currentTarget, item.location, item.language));
             setItems((current) => current.map((menuItem) => menuItem.id === updated.id ? updated : menuItem));
         } catch (err) {
             setError(err instanceof Error ? err.message : 'La modification a échoué.');
@@ -58,7 +65,7 @@ export default function MenusEditor() {
         const form = event.currentTarget;
 
         try {
-            const created = await new SiteRepository().createMenuItem(readMenuForm(form, location));
+            const created = await new SiteRepository().createMenuItem(readMenuForm(form, location, language));
             setItems((current) => [...current, created]);
             form.reset();
         } catch (err) {
@@ -83,7 +90,7 @@ export default function MenusEditor() {
                 <input className="gestionara-form-textinput menu-label-input" type="text" name="label" aria-label="Libellé" placeholder="Libellé" required defaultValue={item?.label ?? ''} />
                 <select name="page" aria-label="Page du site" defaultValue={item?.page ?? ''}>
                     <option value="">Lien libre</option>
-                    {pages.map((page) => (
+                    {languagePages.map((page) => (
                         <option key={page.id} value={page.id}>{page.title}</option>
                     ))}
                 </select>
@@ -96,10 +103,20 @@ export default function MenusEditor() {
     return(
         <div>
             {error && <p role="alert" className="page-error">{error}</p>}
+            {siteLanguages && siteLanguages.available_languages.length > 1 && (
+                <div className="gestionara-form-row">
+                    <label className="gestionara-form-label" htmlFor="menus-language">Menus en : </label>
+                    <select id="menus-language" value={language} onChange={(event) => setChosenLanguage(event.target.value)}>
+                        {siteLanguages.available_languages.map((option) => (
+                            <option key={option.code} value={option.code}>{option.name}</option>
+                        ))}
+                    </select>
+                </div>
+            )}
             {(Object.keys(LOCATIONS) as MenuLocation[]).map((location) => (
-                <div key={location} className="gestionara-form menu-editor">
+                <div key={`${location}-${language}`} className="gestionara-form menu-editor">
                     <h4>{LOCATIONS[location]}</h4>
-                    {items.filter((item) => item.location === location).map((item) => (
+                    {items.filter((item) => item.location === location && item.language === language).map((item) => (
                         <form key={item.id} className="menu-editor-row" onSubmit={(event) => handleSave(event, item)}>
                             {renderFields(item)}
                             <button className="btn-prim" type="submit" aria-label={`Enregistrer ${item.label}`}><Save size={16} aria-hidden="true" /></button>

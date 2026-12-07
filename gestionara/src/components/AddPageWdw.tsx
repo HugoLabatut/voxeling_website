@@ -2,6 +2,7 @@ import PageRepository, { type PageDetail } from "../core/repositories/PageReposi
 import { CircleX } from "lucide-react";
 import { useState, type SubmitEvent } from 'react';
 import { slugify } from '../core/slugify';
+import { useSiteLanguages } from '../core/siteLanguages';
 
 type AddPageWdwProps = {
     onClose: () => void;
@@ -15,13 +16,15 @@ export default function AddPageWdw({
     const [title, setTitle] = useState('');
     const [slug, setSlug] = useState('');
     const [slugEdited, setSlugEdited] = useState(false);
+    const [language, setLanguage] = useState('');
+    const siteLanguages = useSiteLanguages();
     const [error, setError] = useState('');
 
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
 
         try {
-            const page = await new PageRepository().createPage(title, slug);
+            const page = await new PageRepository().createPage(title, slug, language || siteLanguages?.default_language || 'fr');
             onCreated(page);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'La création de la page a échoué.');
@@ -69,6 +72,16 @@ export default function AddPageWdw({
                                 }}
                             />
                         </div>
+                        {siteLanguages && siteLanguages.available_languages.length > 1 && (
+                            <div className="gestionara-form-row">
+                                <label htmlFor="page-language" className="gestionara-form-label">Langue : </label>
+                                <select id="page-language" value={language || siteLanguages.default_language} onChange={(event) => setLanguage(event.target.value)}>
+                                    {siteLanguages.available_languages.map((option) => (
+                                        <option key={option.code} value={option.code}>{option.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
                         <hr />
                         <div className="gestionara-form-row">
                             <button className="btn-prim" type="submit">Créer la page</button>

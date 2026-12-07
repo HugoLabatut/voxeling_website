@@ -1,4 +1,14 @@
-export type UserResponse = {
+import { apiFetch } from '../api';
+
+export type Profile = {
+    username: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+}
+
+export type UserResponse = Profile & {
+    language: string;
     name: string;
     is_staff: boolean;
     can_publish: boolean;
@@ -32,6 +42,20 @@ export default class UserRepository
         }
 
         return res.json();
+    }
+
+    public async updateProfile(data: Partial<Omit<Profile, 'username'> & { language: string }>): Promise<UserResponse> {
+        return apiFetch('/api/gestionara/me/', {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        });
+    }
+
+    public async changePassword(old_password: string, new_password: string): Promise<void> {
+        await apiFetch('/api/gestionara/me/password/', {
+            method: 'POST',
+            body: JSON.stringify({ old_password, new_password }),
+        });
     }
 
     public async getUsers(): Promise<ManagedUser[]>{

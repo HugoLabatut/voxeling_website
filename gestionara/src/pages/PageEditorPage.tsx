@@ -5,6 +5,7 @@ import PageRepository, { PAGE_STATUS_LABELS, type PageDetail, type PageStatus, t
 import MediaRepository, { type MediaItem } from '../core/repositories/MediaRepository';
 import UserRepository, { type UserResponse } from '../core/repositories/UserRepository';
 import BlockEditor from '../components/BlockEditor';
+import { pagePath, useSiteLanguages } from '../core/siteLanguages';
 
 type StatusAction = {
     status: PageStatus;
@@ -55,6 +56,11 @@ export default function PageEditorPage() {
     const [scheduledAt, setScheduledAt] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+    const siteLanguages = useSiteLanguages();
+
+    function languageName(code: string): string {
+        return siteLanguages?.available_languages.find((option) => option.code === code)?.name ?? code;
+    }
 
     const loadMedia = useCallback(() => {
         new MediaRepository()
@@ -162,7 +168,10 @@ export default function PageEditorPage() {
                         <div className="editor-sidebar-section">
                             <h3>Paramètres de la page</h3>
                             <label htmlFor="slug">Adresse</label>
-                            <input className="gestionara-form-textinput" type="text" id="slug" required pattern="[a-z0-9\-]+" value={draft.slug} onChange={(event) => edit({ slug: event.target.value })} />
+                            <input className="gestionara-form-textinput" type="text" id="slug" required pattern="[a-z0-9\-]+" aria-describedby="page-path" value={draft.slug} onChange={(event) => edit({ slug: event.target.value })} />
+                            <small id="page-path">
+                                {languageName(page.language)} · {pagePath(draft.slug, page.language, siteLanguages?.default_language ?? 'fr')}
+                            </small>
                             <label htmlFor="seo_title">Titre pour les moteurs de recherche</label>
                             <input className="gestionara-form-textinput" type="text" id="seo_title" maxLength={255} placeholder={draft.title} value={draft.seo_title} onChange={(event) => edit({ seo_title: event.target.value })} />
                             <label htmlFor="seo_description">Description</label>

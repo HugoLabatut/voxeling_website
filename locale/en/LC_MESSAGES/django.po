@@ -1,0 +1,185 @@
+# Traduction anglaise des textes fixes du site Voxeling.
+# Après un changement : manage.py makemessages -l en, puis manage.py compilemessages.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-07 14:40+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: templates/base.html:10 templates/base.html:18
+#: voxeling_main/templates/voxeling_main/cms_page.html:5
+#: voxeling_main/templates/voxeling_main/cms_page.html:8
+#: voxeling_main/templates/voxeling_main/contact.html:5
+#: voxeling_main/templates/voxeling_main/index.html:5
+#: voxeling_main/templates/voxeling_main/plan.html:5
+msgid "Créateur d'environnement numérique"
+msgstr "Digital environment designer"
+
+#: templates/footer.html:11 voxeling_main/templates/voxeling_main/plan.html:15
+msgid "Mentions légales"
+msgstr "Legal notice"
+
+#: templates/footer.html:12
+#: voxeling_main/templates/voxeling_main/contact.html:12
+#: voxeling_main/templates/voxeling_main/plan.html:16
+msgid "Politique de confidentialité"
+msgstr "Privacy policy"
+
+#: templates/footer.html:13 voxeling_main/templates/voxeling_main/plan.html:4
+#: voxeling_main/templates/voxeling_main/plan.html:6
+#: voxeling_main/templates/voxeling_main/plan.html:11
+#: voxeling_main/templates/voxeling_main/plan.html:17
+msgid "Plan de site"
+msgstr "Sitemap"
+
+#: templates/header.html:13
+msgid "Ouvrir le menu"
+msgstr "Open the menu"
+
+#: templates/header.html:19 voxeling_main/templates/voxeling_main/index.html:4
+#: voxeling_main/templates/voxeling_main/index.html:6
+#: voxeling_main/templates/voxeling_main/plan.html:13
+msgid "Accueil"
+msgstr "Home"
+
+#: templates/header.html:28
+msgid "Langue du site"
+msgstr "Site language"
+
+#: voxeling_main/forms.py:7
+msgid "Nom *"
+msgstr "Last name *"
+
+#: voxeling_main/forms.py:12
+msgid "Prénom *"
+msgstr "First name *"
+
+#: voxeling_main/forms.py:17
+msgid "Adresse E-Mail *"
+msgstr "Email address *"
+
+#: voxeling_main/forms.py:23
+msgid "Numéro de téléphone"
+msgstr "Phone number"
+
+#: voxeling_main/forms.py:28
+msgid "Entreprise ou organisation"
+msgstr "Company or organisation"
+
+#: voxeling_main/forms.py:34
+msgid "Votre message (1000 caractères maximum) *"
+msgstr "Your message (1000 characters maximum) *"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:26
+msgid "Vidéo"
+msgstr "Video"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:28
+#, python-format
+msgid "Lire la vidéo « %(caption)s »"
+msgstr "Play the video “%(caption)s”"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:28
+msgid "Lire la vidéo"
+msgstr "Play the video"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:29
+#, python-format
+msgid ""
+"La vidéo est hébergée par %(provider)s. En la lançant, vous acceptez que "
+"%(provider)s reçoive votre adresse IP."
+msgstr "This video is hosted by %(provider)s. By playing it, you agree that %(provider)s receives your IP address."
+
+#: voxeling_main/templates/voxeling_main/contact.html:4
+#: voxeling_main/templates/voxeling_main/contact.html:6
+#: voxeling_main/templates/voxeling_main/plan.html:14
+msgid "Contact"
+msgstr "Contact"
+
+#: voxeling_main/templates/voxeling_main/contact.html:7
+msgid "Un besoin ? Contactons-nous. Remettons l'humain au centre des choses."
+msgstr "A need? Let's talk. Let's put people back at the heart of things."
+
+#: voxeling_main/templates/voxeling_main/contact.html:10
+#: voxeling_main/templates/voxeling_main/index.html:23
+msgid "Contactons-nous"
+msgstr "Contact us"
+
+#: voxeling_main/templates/voxeling_main/contact.html:11
+msgid ""
+"Remplissez ce formulaire avec votre besoin spécifique. Vous recevrez une "
+"réponse dans les plus brefs délais."
+msgstr "Fill in this form with your specific need. You will receive an answer as soon as possible."
+
+#: voxeling_main/templates/voxeling_main/contact.html:12
+msgid ""
+"Les informations recueillies sont envoyées par e-mail uniquement pour "
+"répondre à votre demande. En savoir plus sur la gestion de vos données et "
+"vos droits dans la rubrique"
+msgstr "The information collected is sent by email only to answer your request. Learn more about how your data is handled and about your rights in the section"
+
+#: voxeling_main/templates/voxeling_main/contact.html:13
+msgid "Les champs accompagnés d'une astérisque (*) sont obligatoires."
+msgstr "Fields marked with an asterisk (*) are required."
+
+#: voxeling_main/templates/voxeling_main/contact_form.html:56
+msgid "Envoyer"
+msgstr "Send"
+
+#: voxeling_main/templates/voxeling_main/index.html:7
+#: voxeling_main/templates/voxeling_main/plan.html:7
+#: voxeling_main/templates/voxeling_main/success.html:5
+msgid ""
+"Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique"
+msgstr "Official website of the Voxeling company. Digital environment designer"
+
+#: voxeling_main/templates/voxeling_main/index.html:15
+msgid "À l'heure de l'IA, remettons l'humain au centre des choses."
+msgstr "In the age of AI, let's put people back at the heart of things."
+
+#: voxeling_main/templates/voxeling_main/index.html:16
+msgid ""
+"Un besoin spécifique pour votre présence en ligne ? Une vitrine sur le web "
+"pour vos clients ?"
+msgstr "A specific need for your online presence? A web showcase for your customers?"
+
+#: voxeling_main/templates/voxeling_main/index.html:17
+msgid "Voxeling est là. Commençons par faire connaissance."
+msgstr "Voxeling is here. Let's start by getting to know each other."
+
+#: voxeling_main/templates/voxeling_main/index.html:21
+msgid ""
+"Ici apparaîtra prochainement les travaux entrepris par Voxeling. Pourquoi "
+"pas votre projet ?"
+msgstr "Voxeling's work will soon appear here. Why not your project?"
+
+#: voxeling_main/templates/voxeling_main/index.html:26
+msgid "Site créé et géré par Hugo LABATUT."
+msgstr "Website created and run by Hugo LABATUT."
+
+#: voxeling_main/templates/voxeling_main/success.html:4
+msgid "Opération réussie"
+msgstr "Success"
+
+#: voxeling_main/templates/voxeling_main/success.html:8
+msgid "Message envoyé !"
+msgstr "Message sent!"
+
+#: voxeling_main/templates/voxeling_main/success.html:10
+msgid ""
+"Votre message a été envoyé. Vous recevrez un retour d'ici peu de temps. "
+"Merci pour votre confiance et votre patience !"
+msgstr "Your message has been sent. You will hear back from us shortly. Thank you for your trust and patience!"
+
+#: voxeling_main/templates/voxeling_main/success.html:14
+msgid "Retour à la page d'accueil"
+msgstr "Back to the home page"

@@ -15,15 +15,20 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.conf import settings
+from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
+from voxeling_main.urls import site_urlpatterns
 
 urlpatterns = [
     # Avant le site : les pages du CMS captent toutes les autres adresses
     path('admin/', admin.site.urls),
     path('', include("voxeling_main.urls")),
 ]
+
+# Le site dans chaque langue : sans préfixe en français, /en/ pour l'anglais
+urlpatterns += i18n_patterns(*site_urlpatterns, prefix_default_language=False)
 
 # Images de la médiathèque en développement (servies par nginx en production)
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

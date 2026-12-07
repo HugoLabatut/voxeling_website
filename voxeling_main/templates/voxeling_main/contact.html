@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Entreprise Voxeling - Contact{% endblock %}
-{% block meta_description %}Créateur d'environnement numérique.{% endblock %}
-{% block og_title %}Entreprise Voxeling - Contact{% endblock %}
-{% block og_description %}Un besoin ? Contactons-nous. Remettons l'humain au centre des choses.{% endblock %}
+{% block title %}Entreprise Voxeling - {% translate "Contact" %}{% endblock %}
+{% block meta_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}
+{% block og_title %}Entreprise Voxeling - {% translate "Contact" %}{% endblock %}
+{% block og_description %}{% translate "Un besoin ? Contactons-nous. Remettons l'humain au centre des choses." %}{% endblock %}
 
 {% block maincontent %}
-    <h1 class="apparition">Contactons-nous</h1>
-    <p class="apparition">Remplissez ce formulaire avec votre besoin spécifique. Vous recevrez une réponse dans les plus brefs délais.</p>
-    <p class="apparition">Les informations recueillies sont envoyées par e-mail uniquement pour répondre à votre demande. En savoir plus sur la gestion de vos données et vos droits dans la rubrique <a class="classic-link" href="{% url 'privacy' %}">"Politique de confidentialité"</a></p>
-    <small class="apparition">Les champs accompagnés d'une astérisque (*) sont obligatoires.</small>
+    <h1 class="apparition">{% translate "Contactons-nous" %}</h1>
+    <p class="apparition">{% translate "Remplissez ce formulaire avec votre besoin spécifique. Vous recevrez une réponse dans les plus brefs délais." %}</p>
+    <p class="apparition">{% translate "Les informations recueillies sont envoyées par e-mail uniquement pour répondre à votre demande. En savoir plus sur la gestion de vos données et vos droits dans la rubrique" %} <a class="classic-link" href="{% url 'privacy' %}">"{% translate "Politique de confidentialité" %}"</a></p>
+    <small class="apparition">{% translate "Les champs accompagnés d'une astérisque (*) sont obligatoires." %}</small>
     {% include "voxeling_main/contact_form.html" %}
 {% endblock %}

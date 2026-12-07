@@ -1,40 +1,22 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}{{ page.seo_title|default:page.title }} - Entreprise Voxeling{% endblock %}
-{% block meta_description %}{{ page.seo_description|default:"Créateur d'environnement numérique." }}{% endblock %}
+{% block meta_description %}{% if page.seo_description %}{{ page.seo_description }}{% else %}{% translate "Créateur d'environnement numérique" %}{% endif %}{% endblock %}
 {% block robots %}{% if page.noindex or preview %}noindex, nofollow{% else %}index, follow{% endif %}{% endblock %}
 {% block og_title %}{{ page.seo_title|default:page.title }}{% endblock %}
-{% block og_description %}{{ page.seo_description|default:"Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique" }}{% endblock %}
+{% block og_description %}{% if page.seo_description %}{{ page.seo_description }}{% else %}{% translate "Créateur d'environnement numérique" %}{% endif %}{% endblock %}
 
 {% block maincontent %}
     {% if preview %}
         <div class="cms-preview-banner">
-            Prévisualisation : statut « {{ page.get_status_display }} ». Les visiteurs {% if page.is_live %}voient{% else %}ne voient pas{% endif %} cette page.
+            {% language "fr" %}Prévisualisation ({{ page.get_language_display }}) : statut « {{ page.get_status_display }} ». Les visiteurs {% if page.is_live %}voient{% else %}ne voient pas{% endif %} cette page.{% endlanguage %}
         </div>
     {% endif %}
     <h1 class="apparition">{{ page.title }}</h1>
     {% for block in blocks %}
         <div class="cms-block apparition">
-            {% if block.type == "heading" %}
-                {% if block.level == 3 %}<h3>{{ block.text }}</h3>{% else %}<h2>{{ block.text }}</h2>{% endif %}
-            {% elif block.type == "paragraph" %}
-                <p>{{ block.text|linebreaksbr }}</p>
-            {% elif block.type == "image" %}
-                <figure class="cms-figure">
-                    <img src="{{ block.media.file.url }}" alt="{{ block.media.alt }}" width="{{ block.media.width }}" height="{{ block.media.height }}" loading="lazy">
-                    {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
-                </figure>
-            {% elif block.type == "gallery" %}
-                <div class="cms-gallery">
-                    {% for image in block.media %}
-                        <img src="{{ image.file.url }}" alt="{{ image.alt }}" width="{{ image.width }}" height="{{ image.height }}" loading="lazy">
-                    {% endfor %}
-                </div>
-            {% elif block.type == "button" %}
-                <a href="{{ block.url }}" class="btn btn-primary col-md-4">{{ block.label }}</a>
-            {% elif block.type == "contact_form" %}
-                {% include "voxeling_main/contact_form.html" %}
-            {% endif %}
+            {% include "voxeling_main/cms_block.html" %}
         </div>
     {% endfor %}
 {% endblock %}

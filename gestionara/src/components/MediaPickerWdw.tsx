@@ -6,7 +6,7 @@ type MediaPickerWdwProps = {
     multiple: boolean;
     selected: number[];
     onClose: () => void;
-    onPicked: (mediaIds: number[]) => void;
+    onPicked: (mediaIds: number[], items: MediaItem[]) => void;
 }
 
 export default function MediaPickerWdw({
@@ -28,7 +28,7 @@ export default function MediaPickerWdw({
 
     function toggle(id: number) {
         if (!multiple) {
-            onPicked([id]);
+            onPicked([id], media.filter((item) => item.id === id));
             onClose();
             return;
         }
@@ -62,7 +62,7 @@ export default function MediaPickerWdw({
                     </div>
                     {multiple && (
                         <div className="gestionara-form-row">
-                            <button className="btn-prim" type="button" onClick={() => { onPicked(picked); onClose(); }}>
+                            <button className="btn-prim" type="button" onClick={() => { onPicked(picked, media.filter((item) => picked.includes(item.id))); onClose(); }}>
                                 Valider ({picked.length} image{picked.length > 1 ? 's' : ''})
                             </button>
                         </div>

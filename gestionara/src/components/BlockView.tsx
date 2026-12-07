@@ -1,21 +1,166 @@
-import { ImagePlus } from 'lucide-react';
-import type { Block } from '../core/repositories/PageRepository';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FileText, ImagePlus, PlayCircle, Trash } from 'lucide-react';
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import type { Block, BlockType } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
+import { BLOCK_LABELS, COLUMN_BLOCK_TYPES, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, formatFileSize, newBlock, videoProvider } from '../core/blocks';
+import { useEditor } from '../core/editorContext';
+import BlockOptions from './BlockOptions';
 
 type BlockViewProps = {
     block: Block;
-    media: MediaItem[];
     onChange: (block: Block) => void;
-    onPickMedia: (block: Block) => void;
+}
+
+type ColumnsViewProps = {
+    block: Extract<Block, { type: 'columns' }>;
+    onChange: (block: Block) => void;
+}
+
+type ResizableImageProps = {
+    item: MediaItem;
+    width: number | undefined;
+    onResize: (width: number) => void;
+}
+
+// Image redimensionnable : la poignée en bas à droite règle sa largeur, par pas de 5 %
+function ResizableImage({ item, width, onResize }: ResizableImageProps) {
+    const figureRef = useRef<HTMLDivElement>(null);
+    const [resizing, setResizing] = useState(false);
+    const start = useRef({ x: 0, width: 0, available: 1 });
+
+    function handlePointerDown(event: PointerEvent<HTMLSpanElement>) {
+        const frame = figureRef.current;
+        // La largeur en % se rapporte au contenu du bloc qui contient l'image, sans ses marges intérieures
+        const container = frame?.parentElement?.parentElement;
+        if (!frame || !container) {
+            return;
+        }
+        const padding = getComputedStyle(container);
+        const available = container.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+        if (available <= 0) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        start.current = { x: event.clientX, width: frame.getBoundingClientRect().width, available };
+        setResizing(true);
+    }
+
+    function handlePointerMove(event: PointerEvent<HTMLSpanElement>) {
+        if (!resizing) {
+            return;
+        }
+        const pixels = start.current.width + event.clientX - start.current.x;
+        const percent = Math.round(pixels / start.current.available * 100 / 5) * 5;
+        onResize(Math.min(IMAGE_MAX_WIDTH, Math.max(IMAGE_MIN_WIDTH, percent)));
+    }
+
+    return(
+        <div ref={figureRef} className={`site-image-frame${resizing ? ' resizing' : ''}`}>
+            <img src={item.url} alt={item.alt} />
+            <span
+                className="site-image-handle"
+                title="Glisser pour agrandir ou réduire l'image"
+                aria-hidden="true"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={() => setResizing(false)}
+                onPointerCancel={() => setResizing(false)}
+            />
+            {resizing && <span className="site-image-size">{width ?? IMAGE_MAX_WIDTH} %</span>}
+        </div>
+    );
+}
+
+// Colonnes : chaque colonne a ses blocs, qu'on ajoute, déplace et supprime sur place
+function ColumnsView({ block, onChange }: ColumnsViewProps) {
+    const { selectedId, select } = useEditor();
+
+    function setColumns(columns: Block[][]) {
+        onChange({ ...block, columns });
+    }
+
+    function updateChild(columnIndex: number, updated: Block) {
+        setColumns(block.columns.map((column, index) =>
+            index === columnIndex ? column.map((child) => child.id === updated.id ? updated : child) : column
+        ));
+    }
+
+    function addChild(columnIndex: number, type: BlockType) {
+        const child = newBlock(type);
+        setColumns(block.columns.map((column, index) => index === columnIndex ? [...column, child] : column));
+        select(child.id);
+    }
+
+    function removeChild(columnIndex: number, childId: string) {
+        setColumns(block.columns.map((column, index) =>
+            index === columnIndex ? column.filter((child) => child.id !== childId) : column
+        ));
+        select(block.id);
+    }
+
+    function moveChild(columnIndex: number, childIndex: number, offset: number) {
+        const columns = block.columns.map((column) => [...column]);
+        const [child] = columns[columnIndex].splice(childIndex, 1);
+        columns[columnIndex].splice(childIndex + offset, 0, child);
+        setColumns(columns);
+    }
+
+    // Passe un bloc dans la colonne voisine, à la fin
+    function moveToColumn(columnIndex: number, childIndex: number, offset: number) {
+        const columns = block.columns.map((column) => [...column]);
+        const [child] = columns[columnIndex].splice(childIndex, 1);
+        columns[columnIndex + offset].push(child);
+        setColumns(columns);
+        select(child.id);
+    }
+
+    return(
+        <div className="site-columns" style={{ '--site-columns': block.columns.length } as CSSProperties}>
+            {block.columns.map((column, columnIndex) => (
+                <div key={columnIndex} className="site-column" aria-label={`Colonne ${columnIndex + 1}`} role="group">
+                    {column.map((child, childIndex) => (
+                        <div
+                            key={child.id}
+                            className={`column-child${selectedId === child.id ? ' selected' : ''}`}
+                            onFocus={() => select(child.id)}
+                            onClick={(event) => { event.stopPropagation(); select(child.id); }}
+                        >
+                            <BlockView block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
+                            {selectedId === child.id && (
+                                <div className="canvas-block-toolbar">
+                                    <span className="canvas-block-type">{BLOCK_LABELS[child.type]}</span>
+                                    <BlockOptions block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
+                                    <span className="toolbar-spacer" />
+                                    <button type="button" className="btn-prim" aria-label="Monter le bloc" disabled={childIndex === 0} onClick={() => moveChild(columnIndex, childIndex, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
+                                    <button type="button" className="btn-prim" aria-label="Descendre le bloc" disabled={childIndex === column.length - 1} onClick={() => moveChild(columnIndex, childIndex, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
+                                    <button type="button" className="btn-prim" aria-label="Passer dans la colonne de gauche" disabled={columnIndex === 0} onClick={() => moveToColumn(columnIndex, childIndex, -1)}><ArrowLeft size={16} aria-hidden="true" /></button>
+                                    <button type="button" className="btn-prim" aria-label="Passer dans la colonne de droite" disabled={columnIndex === block.columns.length - 1} onClick={() => moveToColumn(columnIndex, childIndex, 1)}><ArrowRight size={16} aria-hidden="true" /></button>
+                                    <button type="button" className="btn-dan" aria-label="Supprimer le bloc" onClick={() => removeChild(columnIndex, child.id)}><Trash size={16} aria-hidden="true" /></button>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                    <select
+                        className="column-add"
+                        aria-label={`Ajouter un bloc dans la colonne ${columnIndex + 1}`}
+                        value=""
+                        onChange={(event) => addChild(columnIndex, event.target.value as BlockType)}
+                    >
+                        <option value="">+ Ajouter un bloc</option>
+                        {COLUMN_BLOCK_TYPES.map((type) => <option key={type} value={type}>{BLOCK_LABELS[type]}</option>)}
+                    </select>
+                </div>
+            ))}
+        </div>
+    );
 }
 
 // Un bloc tel qu'il apparaît sur le site, mais modifiable sur place
-export default function BlockView({
-    block,
-    media,
-    onChange,
-    onPickMedia,
-}: BlockViewProps) {
+export default function BlockView({ block, onChange }: BlockViewProps) {
+    const { media, documents, pickMedia, pickDocument } = useEditor();
+
     function findMedia(mediaId: number) {
         return media.find((item) => item.id === mediaId);
     }
@@ -47,11 +192,14 @@ export default function BlockView({
         case 'image': {
             const item = block.media !== null ? findMedia(block.media) : undefined;
             return (
-                <figure className="site-figure">
+                <figure
+                    className={`site-figure${block.width ? ' site-figure-sized' : ''}`}
+                    style={block.width ? { '--site-image-width': `${block.width}%` } as CSSProperties : undefined}
+                >
                     {item ? (
-                        <img src={item.url} alt={item.alt} />
+                        <ResizableImage item={item} width={block.width} onResize={(width) => onChange({ ...block, width })} />
                     ) : (
-                        <button type="button" className="site-placeholder" onClick={() => onPickMedia(block)}>
+                        <button type="button" className="site-placeholder" onClick={() => pickMedia(block)}>
                             <ImagePlus size={32} aria-hidden="true" />
                             {block.media !== null ? 'Image supprimée : choisissez-en une autre' : 'Choisir une image'}
                         </button>
@@ -73,7 +221,7 @@ export default function BlockView({
                 .map(findMedia)
                 .filter((item): item is MediaItem => item !== undefined);
             return images.length === 0 ? (
-                <button type="button" className="site-placeholder" onClick={() => onPickMedia(block)}>
+                <button type="button" className="site-placeholder" onClick={() => pickMedia(block)}>
                     <ImagePlus size={32} aria-hidden="true" />
                     Choisir les images de la galerie
                 </button>
@@ -97,6 +245,65 @@ export default function BlockView({
                     />
                 </div>
             );
+
+        case 'video': {
+            const provider = videoProvider(block.url);
+            return (
+                <figure className="site-figure">
+                    <div className="site-video">
+                        <PlayCircle size={48} aria-hidden="true" />
+                        <span>{provider ? `Vidéo ${provider}` : 'Collez le lien d\'une vidéo YouTube ou Vimeo'}</span>
+                        <input
+                            type="url"
+                            className="site-editable site-video-url"
+                            aria-label="Lien de la vidéo YouTube ou Vimeo"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            value={block.url}
+                            onChange={(event) => onChange({ ...block, url: event.target.value.trim() })}
+                        />
+                    </div>
+                    <input
+                        type="text"
+                        className="site-editable"
+                        aria-label="Légende de la vidéo"
+                        placeholder="Légende (facultative)"
+                        value={block.caption}
+                        onChange={(event) => onChange({ ...block, caption: event.target.value })}
+                    />
+                </figure>
+            );
+        }
+
+        case 'file': {
+            const item = documents.find((documentItem) => documentItem.id === block.document);
+            if (!item) {
+                return (
+                    <button type="button" className="site-placeholder" onClick={() => pickDocument(block)}>
+                        <FileText size={32} aria-hidden="true" />
+                        {block.document !== null ? 'Document supprimé : choisissez-en un autre' : 'Choisir un document PDF'}
+                    </button>
+                );
+            }
+            return (
+                <div className="site-file">
+                    <FileText size={32} aria-hidden="true" />
+                    <span>
+                        <input
+                            type="text"
+                            className="site-editable"
+                            aria-label="Texte du lien"
+                            placeholder={item.title}
+                            value={block.label}
+                            onChange={(event) => onChange({ ...block, label: event.target.value })}
+                        />
+                        <small>PDF · {formatFileSize(item.size)}</small>
+                    </span>
+                </div>
+            );
+        }
+
+        case 'columns':
+            return <ColumnsView block={block} onChange={onChange} />;
 
         case 'contact_form':
             return (

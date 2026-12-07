@@ -5,6 +5,7 @@ export type MenuLocation = 'header' | 'footer';
 export type MenuItem = {
     id: number;
     location: MenuLocation;
+    language: string;
     label: string;
     page: number | null;
     page_title: string | null;
@@ -14,17 +15,68 @@ export type MenuItem = {
 
 export type MenuItemData = Omit<MenuItem, 'id' | 'page_title'>
 
+export type LanguageOption = {
+    code: string;
+    name: string;
+}
+
 export type SiteSettings = {
     validation_enabled: boolean;
+    languages: string[];
+    available_languages: LanguageOption[];
+    default_language: string;
 }
+
+export type SiteSettingsUpdate = Partial<Pick<SiteSettings, 'validation_enabled' | 'languages'>>
+
+export type Corners = 'square' | 'soft' | 'round';
+
+export type BarShape = 'rounded' | 'straight';
+
+export type SiteStyle = {
+    site_name: string;
+    logo: number | null;
+    logo_url: string | null;
+    primary_color: string;
+    background_color: string;
+    text_color: string;
+    body_font: string;
+    heading_font: string;
+    corners: Corners;
+    header_color: string;
+    header_shape: BarShape;
+    header_sticky: boolean;
+    footer_color: string;
+    footer_shape: BarShape;
+    footer_text: string;
+    facebook_url: string;
+    instagram_url: string;
+    linkedin_url: string;
+    font_url: string;
+    variables: Record<string, string>;
+    fonts: { key: string; label: string }[];
+}
+
+export type SiteStyleUpdate = Omit<SiteStyle, 'logo_url' | 'font_url' | 'variables' | 'fonts'>
 
 export default class SiteRepository
 {
+    public async getStyle(): Promise<SiteStyle> {
+        return apiFetch('/api/gestionara/style/');
+    }
+
+    public async updateStyle(data: Partial<SiteStyleUpdate>): Promise<SiteStyle> {
+        return apiFetch('/api/gestionara/style/', {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        });
+    }
+
     public async getSettings(): Promise<SiteSettings> {
         return apiFetch('/api/gestionara/settings/');
     }
 
-    public async updateSettings(data: SiteSettings): Promise<SiteSettings> {
+    public async updateSettings(data: SiteSettingsUpdate): Promise<SiteSettings> {
         return apiFetch('/api/gestionara/settings/', {
             method: 'PATCH',
             body: JSON.stringify(data),

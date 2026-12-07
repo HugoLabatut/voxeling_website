@@ -1,13 +1,26 @@
 import './Menu.css'
 import {NavLink} from 'react-router-dom';
-import {House, Users, LogOut, Settings, UserCog, TextInitial, Images} from 'lucide-react'
+import {House, Users, LogOut, Settings, UserCog, TextInitial, Images, Palette, PanelLeftClose, PanelLeftOpen} from 'lucide-react'
 import {useState, useEffect} from 'react';
 import UserRepository from '../core/repositories/UserRepository';
 import packageInfo from '../../package.json'
+import { useTranslation } from '../core/i18n';
+
+const COLLAPSED_KEY = 'gestionara-menu-collapsed';
 
 export default function Menu() {
+    const { t } = useTranslation();
     const [isStaff, setIsStaff] = useState(false);
     const [error, setError] = useState('');
+    // Le choix réduit / agrandi est gardé d'une visite à l'autre sur ce navigateur
+    const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true');
+
+    function toggleCollapsed() {
+        setCollapsed((current) => {
+            localStorage.setItem(COLLAPSED_KEY, String(!current));
+            return !current;
+        });
+    }
     
         useEffect(() => {
             new UserRepository()
@@ -24,41 +37,60 @@ export default function Menu() {
 
     return(
         <>
-            <section id="menu-body">
-                <h1>Gestionara</h1>
-                {error && <p role="alert">{error}</p>}
+            <section id="menu-body" className={collapsed ? 'collapsed' : ''}>
+                <div className="menu-titlebar">
+                    <h1>{collapsed ? 'G' : 'Gestionara'}</h1>
+                    <button
+                        type="button"
+                        className="menu-toggle"
+                        aria-label={collapsed ? t('Agrandir le menu') : t('Réduire le menu')}
+                        title={collapsed ? t('Agrandir le menu') : t('Réduire le menu')}
+                        aria-expanded={!collapsed}
+                        aria-controls="menu-nav"
+                        onClick={toggleCollapsed}
+                    >
+                        {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+                    </button>
+                </div>
+                {error && <p role="alert">{t(error)}</p>}
                 <nav id="menu-nav">
                     <ul id="menu-nav-list">
                         <li>
-                            <NavLink to="/" end className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                            <NavLink to="/" end className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Accueil") : undefined}>
                                 <House size={18} aria-hidden="true" />
-                                <span>Accueil</span>
+                                <span className="menu-label">{t("Accueil")}</span>
                             </NavLink>
-                            <NavLink to="/content" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                            <NavLink to="/content" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Contenus") : undefined}>
                                 <TextInitial size={18} aria-hidden="true" />
-                                <span>Contenus</span>
+                                <span className="menu-label">{t("Contenus")}</span>
                             </NavLink>
-                            <NavLink to="/media" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                            <NavLink to="/media" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Médiathèque") : undefined}>
                                 <Images size={18} aria-hidden="true" />
-                                <span>Médiathèque</span>
+                                <span className="menu-label">{t("Médiathèque")}</span>
                             </NavLink>
                             {isStaff && (
-                            <NavLink to="/users" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                            <NavLink to="/users" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Utilisateurs") : undefined}>
                                 <Users size={18} aria-hidden="true" />
-                                <span>Utilisateurs</span>
+                                <span className="menu-label">{t("Utilisateurs")}</span>
                             </NavLink>
                             )}
 
                             <hr />
 
-                            <NavLink to="/user-settings" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                            <NavLink to="/user-settings" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Paramètres de l'utilisateur") : undefined}>
                                 <UserCog size={18} aria-hidden="true" />
-                                <span>Paramètres de l'utilisateur</span>
+                                <span className="menu-label">{t("Paramètres de l'utilisateur")}</span>
                             </NavLink>
                             {isStaff && (
-                                <NavLink to="/site-settings" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`}>
+                                <NavLink to="/site-style" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Style du site") : undefined}>
+                                    <Palette size={18} aria-hidden="true" />
+                                    <span className="menu-label">{t("Style du site")}</span>
+                                </NavLink>
+                            )}
+                            {isStaff && (
+                                <NavLink to="/site-settings" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Paramètres globaux") : undefined}>
                                     <Settings size={18} aria-hidden="true" />
-                                    <span>Paramètres globaux</span>
+                                    <span className="menu-label">{t("Paramètres globaux")}</span>
                                 </NavLink>
                             )}
                         </li>
@@ -66,12 +98,12 @@ export default function Menu() {
                 </nav>
                 
                 <div className='menu-logout-form'>
-                    <small id='gestionara-copyright'>Gestionara ver. {packageInfo.version} - © 2026 Voxeling</small>
+                    <small id='gestionara-copyright' className="menu-label">Gestionara ver. {packageInfo.version} - © 2026 Voxeling</small>
                     <form method="post" action="/gestionara/logout/">
                         <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
-                        <button className="menu-logout-button" type="submit">
+                        <button className="menu-logout-button" type="submit" title={collapsed ? t('Se déconnecter') : undefined}>
                             <LogOut size={18} aria-hidden="true" />
-                            <span>Se déconnecter</span>
+                            <span className="menu-label">{t('Se déconnecter')}</span>
                         </button>
                     </form>
                 </div>

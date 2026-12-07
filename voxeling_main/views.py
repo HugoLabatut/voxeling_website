@@ -9,10 +9,10 @@ from django.core.exceptions import PermissionDenied
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
-from .serializers import UserUpdateSerializer
+from .serializers import UserUpdateSerializer, ProfileSerializer, PasswordChangeSerializer
 from .serializers import ManagedUserSerializer, UserCreateSerializer
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -25,11 +25,15 @@ from smtplib import SMTPException
 from django.contrib.auth import views as auth_views
 from django.core.cache import cache
 from django.http import Http404
-from .models import Page, Media, MenuItem, SiteSettings
+from django.utils import translation
+from .models import Page, Media, Document, MenuItem, SiteSettings, SiteStyle, UserPreferences
 from .serializers import PageListSerializer, PageSerializer, PageStatusSerializer
 from .serializers import MediaSerializer, MenuItemSerializer, SiteSettingsSerializer
+from .serializers import DocumentSerializer, SiteStyleSerializer, PreferencesSerializer
+from .languages import LANGUAGE_NAMES
 from .blocks import blocks_for_display
 from . import workflow
+from . import analytics
 
 LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCKOUT_SECONDS = 15 * 60
@@ -72,18 +76,40 @@ class GestionaraPermission(BasePermission):
 
 # API
 
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @permission_classes([GestionaraPermission])
 def current_user(request):
-    name = request.user.get_full_name().strip() or request.user.get_username()
+    preferences = UserPreferences.for_user(request.user)
+
+    if request.method == "PATCH":
+        serializer = ProfileSerializer(request.user, data=request.data, partial=True)
+        preferences_serializer = PreferencesSerializer(preferences, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        preferences_serializer.is_valid(raise_exception=True)
+        serializer.save()
+        preferences_serializer.save()
+
     site_settings = SiteSettings.load()
     return Response({
-        "name": request.user.get_username(),
+        **ProfileSerializer(request.user).data,
+        **PreferencesSerializer(preferences).data,
+        "name": request.user.first_name.strip() or request.user.get_username(),
         "is_staff": request.user.is_staff,
         "can_publish": workflow.can_publish(request.user, site_settings),
         "can_review": workflow.can_review(request.user, site_settings),
         "validation_enabled": site_settings.validation_enabled
     })
+
+@api_view(["POST"])
+@permission_classes([GestionaraPermission])
+def change_password(request):
+    serializer = PasswordChangeSerializer(data=request.data, context={"user": request.user})
+    serializer.is_valid(raise_exception=True)
+    request.user.set_password(serializer.validated_data["new_password"])
+    request.user.save(update_fields=["password"])
+    # Garde cette session ouverte ; les autres sessions de l'utilisateur sont fermées
+    update_session_auth_hash(request, request.user)
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAdminUser])
@@ -241,6 +267,33 @@ def page_status(request, page_id):
     workflow.apply_transition(page, target, published_at)
     return Response(PageSerializer(page).data)
 
+@api_view(["POST"])
+@permission_classes([GestionaraPermission])
+def page_translate(request, page_id):
+    page = get_object_or_404(Page, pk=page_id)
+    language = request.data.get("language")
+
+    if language not in LANGUAGE_NAMES or language == page.language:
+        return Response({"detail": "Choisissez une autre langue que celle de la page."}, status=status.HTTP_400_BAD_REQUEST)
+    if page.translation_group().filter(language=language).exists():
+        return Response({"detail": "Cette page est déjà traduite dans cette langue."}, status=status.HTTP_400_BAD_REQUEST)
+    if Page.objects.filter(slug=page.slug, language=language).exists():
+        return Response({"detail": f"Une autre page utilise déjà l'adresse /{language}/{page.slug}/."}, status=status.HTTP_400_BAD_REQUEST)
+
+    # La traduction part d'une copie en brouillon, à traduire dans l'éditeur
+    translated = Page.objects.create(
+        title=page.title,
+        slug=page.slug,
+        language=language,
+        translation_of=page.translation_root(),
+        content=page.content,
+        seo_title=page.seo_title,
+        seo_description=page.seo_description,
+        noindex=page.noindex,
+        author=request.user
+    )
+    return Response(PageSerializer(translated).data, status=status.HTTP_201_CREATED)
+
 @api_view(["GET", "POST"])
 @permission_classes([GestionaraPermission])
 def media(request):
@@ -309,6 +362,59 @@ def site_settings(request):
 
     return Response(SiteSettingsSerializer(current).data)
 
+@api_view(["GET", "POST"])
+@permission_classes([GestionaraPermission])
+def documents(request):
+    if request.method == "POST":
+        serializer = DocumentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        document = serializer.save(uploaded_by=request.user)
+        return Response(DocumentSerializer(document).data, status=status.HTTP_201_CREATED)
+
+    return Response(DocumentSerializer(Document.objects.all(), many=True).data)
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([GestionaraPermission])
+def document_detail(request, document_id):
+    document = get_object_or_404(Document, pk=document_id)
+
+    if request.method == "DELETE":
+        document.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = DocumentSerializer(document, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)
+
+@api_view(["GET", "PATCH"])
+@permission_classes([GestionaraPermission])
+def site_style(request):
+    current = SiteStyle.load()
+
+    if request.method == "PATCH":
+        if not request.user.is_staff:
+            return forbidden("Réservé aux administrateurs.")
+        serializer = SiteStyleSerializer(current, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    return Response(SiteStyleSerializer(current).data)
+
+STATS_PERIODS = (7, 30, 90)
+
+@api_view(["GET"])
+@permission_classes([GestionaraPermission])
+def stats(request):
+    try:
+        days = int(request.query_params.get("days", 30))
+    except ValueError:
+        days = 0
+    if days not in STATS_PERIODS:
+        return Response({"detail": "Période inconnue : 7, 30 ou 90 jours."}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(analytics.dashboard_stats(days))
+
 # Create your views here.
 
 def index(request):
@@ -339,6 +445,7 @@ def contact(request):
                 reply_to=[data["email"]]
             )
             mail.send(fail_silently=False)
+            analytics.record_contact()
 
             return redirect("success")
     else:
@@ -379,10 +486,21 @@ def render_cms_page(request, page, preview=False):
     }
     if any(block["type"] == "contact_form" for block in blocks):
         context["form"] = ClientContactForm()
-    return render(request, "voxeling_main/cms_page.html", context)
+
+    # Pour le choix de la langue : les traductions en ligne de cette page
+    request.page_translations = {
+        translated.language: translated.get_absolute_url()
+        for translated in page.translation_group().exclude(pk=page.pk)
+        if translated.is_live()
+    }
+    request.page_translations[page.language] = request.path_info
+
+    # La page s'affiche dans sa langue, même en prévisualisation
+    with translation.override(page.language):
+        return render(request, "voxeling_main/cms_page.html", context)
 
 def cms_page(request, slug):
-    page = get_object_or_404(Page, slug=slug)
+    page = get_object_or_404(Page, slug=slug, language=translation.get_language())
     if not page.is_live():
         raise Http404
     return render_cms_page(request, page)

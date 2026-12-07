@@ -2,7 +2,7 @@
 
 .editor-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 16rem;
+    grid-template-columns: minmax(0, 1fr) 18rem;
     gap: 1rem;
     align-items: start;
 }
@@ -88,10 +88,14 @@
 /* Canevas : mêmes couleurs, police et arrondis que le site */
 
 .site-canvas {
+    /* Valeurs par défaut ; le style choisi dans « Style du site » les remplace */
     --site-ink: #1371FF;
+    --site-on-ink: #ffffff;
     --site-text: #ffffff;
     --site-background: #000000;
-    --site-button: #0d6efd;
+    --site-font: 'Source Sans 3', system-ui, sans-serif;
+    --site-heading-font: 'Source Sans 3', system-ui, sans-serif;
+    --site-radius: 25px;
 
     container-type: inline-size;
     min-height: 60vh;
@@ -116,23 +120,26 @@
     font: inherit;
     resize: none;
     field-sizing: content;
+    /* La zone grandit avec le texte : jamais de barre de défilement */
+    overflow: hidden;
 }
 
 .site-editable:hover {
-    border-color: rgb(255 255 255 / 30%);
+    border-color: color-mix(in srgb, var(--site-text) 30%, transparent);
 }
 
 .site-editable:focus {
     outline: none;
     border-color: var(--site-ink);
-    background: rgb(255 255 255 / 5%);
+    background: color-mix(in srgb, var(--site-text) 5%, transparent);
 }
 
 .site-editable::placeholder {
-    color: rgb(255 255 255 / 35%);
+    color: color-mix(in srgb, var(--site-text) 35%, transparent);
 }
 
 .site-title {
+    font-family: var(--site-heading-font);
     margin-bottom: 1.5rem;
     font-size: clamp(2rem, 7cqw, 4rem);
     font-weight: 700;
@@ -140,12 +147,14 @@
 }
 
 .site-heading-2 {
+    font-family: var(--site-heading-font);
     font-size: 2rem;
     font-weight: 500;
     line-height: 1.2;
 }
 
 .site-heading-3 {
+    font-family: var(--site-heading-font);
     font-size: 1.75rem;
     font-weight: 500;
     line-height: 1.2;
@@ -169,7 +178,7 @@
 
 .canvas-block:hover,
 .canvas-block.selected {
-    border-color: rgb(255 255 255 / 25%);
+    border-color: color-mix(in srgb, var(--site-text) 25%, transparent);
 }
 
 .canvas-block.selected {
@@ -179,7 +188,7 @@
 .canvas-block.dragging {
     z-index: 10;
     opacity: 0.6;
-    background: rgb(19 113 255 / 15%);
+    background: color-mix(in srgb, var(--site-ink) 15%, transparent);
 }
 
 .canvas-block-handle {
@@ -194,15 +203,15 @@
     border: none;
     border-radius: 5px;
     background: transparent;
-    color: rgb(255 255 255 / 50%);
+    color: color-mix(in srgb, var(--site-text) 50%, transparent);
     cursor: grab;
     touch-action: none;
 }
 
 .canvas-block-handle:hover,
 .canvas-block-handle:focus-visible {
-    background: rgb(255 255 255 / 10%);
-    color: #fff;
+    background: color-mix(in srgb, var(--site-text) 10%, transparent);
+    color: var(--site-text);
 }
 
 .canvas-block-toolbar {
@@ -213,7 +222,7 @@
     margin-top: 0.5rem;
     padding: 0.5rem;
     border-radius: 10px;
-    background: rgb(255 255 255 / 8%);
+    background: color-mix(in srgb, var(--site-text) 8%, transparent);
     font-size: 0.9rem;
 }
 
@@ -221,10 +230,10 @@
     flex: 1;
     min-width: 10rem;
     padding: 0.25rem 0.5rem;
-    border: 1px solid rgb(255 255 255 / 30%);
+    border: 1px solid color-mix(in srgb, var(--site-text) 30%, transparent);
     border-radius: 15px;
-    background: rgba(35,35,35,1);
-    color: #fff;
+    background: color-mix(in srgb, var(--site-text) 14%, var(--site-background));
+    color: var(--site-text);
     font: inherit;
 }
 
@@ -233,7 +242,7 @@
 }
 
 .canvas-block-type {
-    color: rgb(255 255 255 / 60%);
+    color: color-mix(in srgb, var(--site-text) 60%, transparent);
 }
 
 .canvas-dropzone {
@@ -241,15 +250,15 @@
     place-items: center;
     min-height: 4rem;
     margin-top: 1rem;
-    border: 2px dashed rgb(255 255 255 / 25%);
+    border: 2px dashed color-mix(in srgb, var(--site-text) 25%, transparent);
     border-radius: 15px;
-    color: rgb(255 255 255 / 50%);
+    color: color-mix(in srgb, var(--site-text) 50%, transparent);
 }
 
 .canvas-dropzone.over {
     border-color: var(--site-ink);
-    color: #fff;
-    background: rgb(19 113 255 / 15%);
+    color: var(--site-text);
+    background: color-mix(in srgb, var(--site-ink) 15%, transparent);
 }
 
 .canvas-insert-marker {
@@ -265,7 +274,7 @@
 .site-gallery img {
     max-width: 100%;
     height: auto;
-    border-radius: 25px;
+    border-radius: var(--site-radius);
 }
 
 .site-figure .site-editable {
@@ -290,19 +299,19 @@
     place-items: center;
     gap: 0.5rem;
     min-height: 8rem;
-    border: 2px dashed rgb(255 255 255 / 30%);
-    border-radius: 25px;
-    color: rgb(255 255 255 / 60%);
+    border: 2px dashed color-mix(in srgb, var(--site-text) 30%, transparent);
+    border-radius: var(--site-radius);
+    color: color-mix(in srgb, var(--site-text) 60%, transparent);
 }
 
 .site-button {
     display: inline-block;
     min-width: 33%;
     padding: 0.375rem 0.75rem;
-    border: 1px solid var(--site-button);
-    border-radius: 25px;
-    background: var(--site-button);
-    color: #fff;
+    border: 1px solid var(--site-ink);
+    border-radius: var(--site-radius);
+    background: var(--site-ink);
+    color: var(--site-on-ink);
     font: inherit;
     text-align: center;
 }
@@ -314,8 +323,8 @@
 
 .site-contact-form {
     padding: 2rem;
-    border-radius: 25px;
-    background: rgba(20,20,20,1);
+    border-radius: var(--site-radius);
+    background: color-mix(in srgb, var(--site-text) 8%, var(--site-background));
 }
 
 .site-contact-form .site-fake-row {
@@ -327,19 +336,19 @@
 
 .site-contact-form .site-fake-input {
     height: 2.25rem;
-    border-radius: 25px;
-    background: rgba(35,35,35,1);
+    border-radius: var(--site-radius);
+    background: color-mix(in srgb, var(--site-text) 14%, var(--site-background));
 }
 
 .site-contact-form .site-fake-textarea {
     height: 6rem;
     margin-bottom: 1rem;
-    border-radius: 25px;
-    background: rgba(35,35,35,1);
+    border-radius: var(--site-radius);
+    background: color-mix(in srgb, var(--site-text) 14%, var(--site-background));
 }
 
 .site-contact-form small {
-    color: rgb(255 255 255 / 60%);
+    color: color-mix(in srgb, var(--site-text) 60%, transparent);
 }
 
 @media (max-width: 900px) {
@@ -362,5 +371,170 @@ button.site-placeholder {
 button.site-placeholder:hover,
 button.site-placeholder:focus-visible {
     border-color: var(--site-ink);
-    color: #fff;
+    color: var(--site-text);
+}
+
+/* Colonnes */
+
+.site-columns {
+    display: grid;
+    grid-template-columns: repeat(var(--site-columns, 2), minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.site-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 5rem;
+    padding: 0.5rem;
+    border: 1px dashed color-mix(in srgb, var(--site-text) 25%, transparent);
+    border-radius: 10px;
+}
+
+.column-child {
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+}
+
+.column-child:hover {
+    border-color: color-mix(in srgb, var(--site-text) 25%, transparent);
+}
+
+.column-child.selected {
+    border-color: var(--site-ink);
+}
+
+.column-add {
+    margin-top: auto;
+    padding: 0.25rem 0.5rem;
+    border: 1px dashed color-mix(in srgb, var(--site-text) 35%, transparent);
+    border-radius: 15px;
+    background: transparent;
+    color: color-mix(in srgb, var(--site-text) 70%, transparent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.column-add option {
+    color: black;
+}
+
+/* Vidéo et fichier PDF */
+
+.site-video {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    aspect-ratio: 16 / 9;
+    max-height: 22rem;
+    padding: 1rem;
+    border-radius: var(--site-radius);
+    background: color-mix(in srgb, var(--site-text) 10%, var(--site-background));
+    color: color-mix(in srgb, var(--site-text) 70%, transparent);
+    text-align: center;
+}
+
+.site-video svg {
+    color: var(--site-ink);
+}
+
+.site-video .site-video-url {
+    max-width: 28rem;
+    border-color: color-mix(in srgb, var(--site-text) 25%, transparent);
+    text-align: center;
+}
+
+.site-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border: 1px solid color-mix(in srgb, var(--site-text) 25%, transparent);
+    border-radius: var(--site-radius);
+}
+
+.site-file svg {
+    flex-shrink: 0;
+    color: var(--site-ink);
+}
+
+.site-file small {
+    display: block;
+    padding-left: 0.5rem;
+    color: color-mix(in srgb, var(--site-text) 70%, transparent);
+}
+
+@container (max-width: 36rem) {
+    .site-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Image redimensionnable */
+
+.site-figure-sized {
+    width: var(--site-image-width);
+}
+
+.site-image-frame {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+}
+
+.site-figure-sized .site-image-frame,
+.site-figure-sized .site-image-frame img {
+    width: 100%;
+}
+
+.site-image-frame img {
+    display: block;
+}
+
+.site-image-handle {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--site-background);
+    border-radius: 50%;
+    background: var(--site-ink);
+    cursor: nwse-resize;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.canvas-block:hover .site-image-handle,
+.canvas-block.selected .site-image-handle,
+.column-child:hover .site-image-handle,
+.column-child.selected .site-image-handle,
+.site-image-frame.resizing .site-image-handle {
+    opacity: 1;
+}
+
+.site-image-size {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 10px;
+    background: var(--site-ink);
+    color: var(--site-on-ink);
+    font-size: 0.85rem;
+}
+
+.toolbar-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.toolbar-range output {
+    min-width: 3rem;
 }

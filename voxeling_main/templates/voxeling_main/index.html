@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Entreprise Voxeling - Accueil{% endblock %}
-{% block meta_description %}Créateur d'environnement numérique.{% endblock %}
-{% block og_title %}Entreprise Voxeling - Accueil{% endblock %}
-{% block og_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
+{% block title %}Entreprise Voxeling - {% translate "Accueil" %}{% endblock %}
+{% block meta_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}
+{% block og_title %}Entreprise Voxeling - {% translate "Accueil" %}{% endblock %}
+{% block og_description %}{% translate "Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique" %}{% endblock %}
 
 {% load static %}
 {% block maincontent %}
@@ -11,17 +12,17 @@
         <img width="200" src="{% static 'voxeling_main/images/etr_vxl_logo_blue.svg' %}" /><h1 class="mb-0">Voxeling</h1>
     </div>
     <p class="apparition">
-        À l'heure de l'IA, remettons l'humain au centre des choses.<br />
-        Un besoin spécifique pour votre présence en ligne ? Une vitrine sur le web pour vos clients ?<br />
-        Voxeling est là. Commençons par faire connaissance.<br />
+        {% translate "À l'heure de l'IA, remettons l'humain au centre des choses." %}<br />
+        {% translate "Un besoin spécifique pour votre présence en ligne ? Une vitrine sur le web pour vos clients ?" %}<br />
+        {% translate "Voxeling est là. Commençons par faire connaissance." %}<br />
     </p>
     <hr>
     <p class="apparition">
-        Ici apparaîtra prochainement les travaux entrepris par Voxeling. Pourquoi pas votre projet ?
+        {% translate "Ici apparaîtra prochainement les travaux entrepris par Voxeling. Pourquoi pas votre projet ?" %}
     </p>
-    <a href="{% url 'contact' %}" class="apparition btn btn-primary col-md-4">Contactons-nous</a>
+    <a href="{% url 'contact' %}" class="apparition btn btn-primary col-md-4">{% translate "Contactons-nous" %}</a>
     <hr>
     <p class="apparition">
-        Site créé et géré par Hugo LABATUT. <a href="https://hugolabatut.fr">Portfolio</a>
+        {% translate "Site créé et géré par Hugo LABATUT." %} <a href="https://hugolabatut.fr">Portfolio</a>
     </p>
 {% endblock %}

@@ -14,13 +14,17 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Block, BlockType } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
-import { BLOCK_ICONS, BLOCK_LABELS, newBlock } from '../core/blocks';
+import DocumentRepository, { type DocumentItem } from '../core/repositories/DocumentRepository';
+import SiteRepository, { type SiteStyle } from '../core/repositories/SiteRepository';
+import { BLOCK_ICONS, BLOCK_LABELS, newBlock, replaceBlock } from '../core/blocks';
+import { EditorContext } from '../core/editorContext';
 import BlockPalette from './BlockPalette';
 import SortableBlock from './SortableBlock';
 import MediaPickerWdw from './MediaPickerWdw';
+import DocumentPickerWdw from './DocumentPickerWdw';
 
 type BlockEditorProps = {
     title: string;
@@ -37,6 +41,28 @@ const END_ZONE = 'canvas-end';
 function paletteType(id: string | number): BlockType | null {
     const value = String(id);
     return value.startsWith('palette-') ? value.slice('palette-'.length) as BlockType : null;
+}
+
+// Variables du site public (style.css) → variables du canevas (BlockEditor.css)
+const CANVAS_VARIABLES: Record<string, string> = {
+    '--voxeling-ink': '--site-ink',
+    '--voxeling-on-ink': '--site-on-ink',
+    '--voxeling-accent': '--site-text',
+    '--voxeling-background': '--site-background',
+    '--site-font': '--site-font',
+    '--site-heading-font': '--site-heading-font',
+    '--site-radius': '--site-radius',
+};
+
+function canvasStyle(siteStyle: SiteStyle | null): CSSProperties {
+    if (!siteStyle) {
+        return {};
+    }
+    return Object.fromEntries(
+        Object.entries(siteStyle.variables)
+            .filter(([name]) => name in CANVAS_VARIABLES)
+            .map(([name, value]) => [CANVAS_VARIABLES[name], value])
+    ) as CSSProperties;
 }
 
 function CanvasEndZone({ empty }: { empty: boolean }) {
@@ -62,6 +88,30 @@ export default function BlockEditor({
     const [draggedType, setDraggedType] = useState<BlockType | null>(null);
     const [insertBefore, setInsertBefore] = useState<string | null>(null);
     const [pickingFor, setPickingFor] = useState<Block | null>(null);
+    const [pickingDocumentFor, setPickingDocumentFor] = useState<Block | null>(null);
+    const [documents, setDocuments] = useState<DocumentItem[]>([]);
+    const [siteStyle, setSiteStyle] = useState<SiteStyle | null>(null);
+
+    const loadDocuments = useCallback(() => {
+        new DocumentRepository().getDocuments().then(setDocuments).catch(() => setDocuments([]));
+    }, []);
+
+    useEffect(() => {
+        loadDocuments();
+        new SiteRepository().getStyle().then(setSiteStyle).catch(() => setSiteStyle(null));
+    }, [loadDocuments]);
+
+    // Polices du site, pour que le canevas les affiche comme le site
+    useEffect(() => {
+        if (!siteStyle) {
+            return;
+        }
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = siteStyle.font_url;
+        document.head.appendChild(link);
+        return () => link.remove();
+    }, [siteStyle]);
 
     const sensors = useSensors(
         // 6 px avant de démarrer : un simple clic dans un champ reste un clic
@@ -86,7 +136,7 @@ export default function BlockEditor({
     };
 
     function update(updated: Block) {
-        onChange(blocks.map((block) => block.id === updated.id ? updated : block));
+        onChange(replaceBlock(blocks, updated));
     }
 
     function insert(type: BlockType, index: number) {
@@ -166,6 +216,14 @@ export default function BlockEditor({
     const DraggedIcon = draggedType ? BLOCK_ICONS[draggedType] : null;
 
     return(
+        <EditorContext.Provider value={{
+            media,
+            documents,
+            selectedId,
+            select: setSelectedId,
+            pickMedia: setPickingFor,
+            pickDocument: setPickingDocumentFor,
+        }}>
         <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -181,7 +239,7 @@ export default function BlockEditor({
             onDragCancel={() => { setDraggedType(null); setInsertBefore(null); }}
         >
             <div className="editor-layout">
-                <div className="site-canvas">
+                <div className="site-canvas" style={canvasStyle(siteStyle)}>
                     <textarea
                         className="site-editable site-title"
                         aria-label="Titre de la page"
@@ -199,14 +257,12 @@ export default function BlockEditor({
                                 block={block}
                                 index={index}
                                 count={blocks.length}
-                                media={media}
                                 selected={selectedId === block.id}
                                 showInsertMarker={insertBefore === block.id}
                                 onSelect={() => setSelectedId(block.id)}
                                 onChange={update}
                                 onMove={(offset) => move(index, offset)}
                                 onRemove={() => remove(block.id)}
-                                onPickMedia={setPickingFor}
                             />
                         ))}
                     </SortableContext>
@@ -242,6 +298,18 @@ export default function BlockEditor({
                     }}
                 />
             )}
+
+            {pickingDocumentFor && (
+                <DocumentPickerWdw
+                    onClose={() => { setPickingDocumentFor(null); loadDocuments(); }}
+                    onPicked={(documentId) => {
+                        if (pickingDocumentFor.type === 'file') {
+                            update({ ...pickingDocumentFor, document: documentId });
+                        }
+                    }}
+                />
+            )}
         </DndContext>
+        </EditorContext.Provider>
     );
 }

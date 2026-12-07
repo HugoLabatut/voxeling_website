@@ -9,6 +9,12 @@ body {
     min-height: 100vh;
 }
 
+/* Le contenu prend toute la largeur laissée par le menu */
+.app-layout > main {
+    flex: 1;
+    min-width: 0;
+}
+
 .page {
     margin: 1rem;
 }
@@ -322,4 +328,73 @@ td a.btn-prim {
 
 .menu-order-input {
     width: 4rem;
+}
+
+/* Documents PDF */
+
+.document-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.document-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem;
+    border: 1px solid #646464;
+    border-radius: 15px;
+}
+
+.document-card a {
+    grid-row: span 2;
+    color: #1371FF;
+}
+
+.document-card form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.document-card small {
+    color: #646464;
+}
+
+.document-pick {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #646464;
+    border-radius: 15px;
+    background: white;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.document-pick:hover,
+.document-pick:focus-visible {
+    border-color: #1371FF;
+    background-color: #e8f0ff;
+}
+
+.document-pick small {
+    margin-left: auto;
+    color: #646464;
+}
+
+/* Paramètres de l'utilisateur */
+
+.settings-page .gestionara-form {
+    max-width: 40rem;
+    margin-bottom: 1.5rem;
 }

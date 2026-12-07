@@ -70,11 +70,14 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
+    'voxeling_main.languages.LanguageMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'voxeling_main.analytics.PageViewMiddleware',
 ]
 
 ROOT_URLCONF = 'voxeling_website.urls'
@@ -92,6 +95,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'voxeling_main.context_processors.site_menus',
+                'voxeling_main.context_processors.site_style',
+                'voxeling_main.context_processors.site_languages',
             ],
         },
     },
@@ -137,7 +142,15 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+# Langue par défaut du site, sans préfixe dans les adresses ; les autres ont le leur (/en/...)
+LANGUAGE_CODE = 'fr'
+
+LANGUAGES = [
+    ('fr', 'Français'),
+    ('en', 'English'),
+]
+
+LOCALE_PATHS = [BASE_DIR / 'locale']
 
 TIME_ZONE = 'UTC'
 
@@ -161,6 +174,7 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or BASE_DIR / "media"
 
 GESTIONARA_MEDIA_MAX_SIZE = 5 * 1024 * 1024
+GESTIONARA_DOCUMENT_MAX_SIZE = 10 * 1024 * 1024
 
 # HTTPS derrière le reverse proxy (nginx doit envoyer X-Forwarded-Proto)
 # Nécessaire pour que les liens envoyés par e-mail soient en https://

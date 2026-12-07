@@ -1,3 +1,4 @@
+{% load i18n %}
 <form method="post" action="{% url 'contact' %}">
     {% csrf_token %}
     <div class="contact-form apparition apparition--4">
@@ -52,6 +53,6 @@
             </div>
         </div>
         <br />
-        <button type="submit" class="btn btn-primary col-md-4">Envoyer</button>
+        <button type="submit" class="btn btn-primary col-md-4">{% translate "Envoyer" %}</button>
     </div>
 </form>

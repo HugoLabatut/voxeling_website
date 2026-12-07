@@ -13,10 +13,13 @@ export const PAGE_STATUS_LABELS: Record<PageStatus, string> = {
 export type Block =
     | { id: string; type: 'heading'; level: 2 | 3; text: string }
     | { id: string; type: 'paragraph'; text: string }
-    | { id: string; type: 'image'; media: number | null; caption: string }
+    | { id: string; type: 'image'; media: number | null; caption: string; width?: number }
     | { id: string; type: 'gallery'; media: number[] }
     | { id: string; type: 'button'; label: string; url: string }
-    | { id: string; type: 'contact_form' };
+    | { id: string; type: 'contact_form' }
+    | { id: string; type: 'video'; url: string; caption: string }
+    | { id: string; type: 'file'; document: number | null; label: string }
+    | { id: string; type: 'columns'; columns: Block[][] };
 
 export type BlockType = Block['type'];
 
@@ -24,6 +27,8 @@ export type PageSummary = {
     id: number;
     title: string;
     slug: string;
+    language: string;
+    translation_of: number | null;
     status: PageStatus;
     author: string | null;
     is_live: boolean;
@@ -54,10 +59,18 @@ export default class PageRepository
         return apiFetch(`/api/gestionara/pages/${id}/`);
     }
 
-    public async createPage(title: string, slug: string): Promise<PageDetail> {
+    public async createPage(title: string, slug: string, language: string): Promise<PageDetail> {
         return apiFetch('/api/gestionara/pages/', {
             method: 'POST',
-            body: JSON.stringify({ title, slug }),
+            body: JSON.stringify({ title, slug, language }),
+        });
+    }
+
+    // Copie la page en brouillon dans une autre langue, liée à la page d'origine
+    public async translatePage(id: number, language: string): Promise<PageDetail> {
+        return apiFetch(`/api/gestionara/pages/${id}/translate/`, {
+            method: 'POST',
+            body: JSON.stringify({ language }),
         });
     }
 

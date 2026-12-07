@@ -1,29 +1,29 @@
+{% load i18n %}
 {% block footer %}
-<nav class="footer navbar navbar-expand-lg navbar-dark bg-dark">
+<nav class="footer navbar navbar-expand-lg footer-{{ site_style.footer_shape }}" data-bs-theme="{{ site_style.footer_theme }}">
     <div class="container">
         <div class="row w-100 align-items-center gy-3">
             <div class="col-12 col-md-4">
-                <small>© 2026 Hugo LABATUT (EI)</small>
+                <small>{{ site_style.footer_text }}</small>
             </div>
             <div class="col-12 col-md-5">
                 <ul class="mb-0">
-                    <li><a class="nav-link active" href="{% url 'legal' %}">Mentions légales</a></li>
-                    <li><a class="nav-link active" href="{% url 'privacy' %}">Politique de confidentialité</a></li>
-                    <li><a class="nav-link active" href="{% url 'plan' %}">Plan de site</a></li>
+                    <li><a class="nav-link active" href="{% url 'legal' %}">{% translate "Mentions légales" %}</a></li>
+                    <li><a class="nav-link active" href="{% url 'privacy' %}">{% translate "Politique de confidentialité" %}</a></li>
+                    <li><a class="nav-link active" href="{% url 'plan' %}">{% translate "Plan de site" %}</a></li>
                     {% for item in footer_menu %}
                     <li><a class="nav-link active" href="{{ item.get_url }}">{{ item.label }}</a></li>
                     {% endfor %}
                 </ul>
             </div>
             <div class="col-12 col-md-3">
+                {% if site_style.social_links %}
                 <ul class="list-unstyled d-flex align-items-center gap-3 mb-0">
-                    <li><small>Réseaux sociaux en cours de création</small></li>
-                    <!--
-                    <li><a class="nav-link active" href="#"><i class="bi bi-facebook fs-4" aria-hidden="true"></i></a></li>
-                    <li><a class="nav-link active" href="#"><i class="bi bi-instagram fs-4" aria-hidden="true"></i></a></li>
-                    <li><a class="nav-link active" href="#"><i class="bi bi-linkedin fs-4" aria-hidden="true"></i></a></li>
-                    -->
+                    {% for link in site_style.social_links %}
+                    <li><a class="nav-link active" href="{{ link.url }}" target="_blank" rel="noopener" aria-label="{{ link.name }}"><i class="bi bi-{{ link.icon }} fs-4" aria-hidden="true"></i></a></li>
+                    {% endfor %}
                 </ul>
+                {% endif %}
             </div>
         </div>
     </div>

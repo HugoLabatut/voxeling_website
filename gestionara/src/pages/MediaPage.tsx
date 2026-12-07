@@ -1,6 +1,7 @@
 import { Save, Trash, Upload } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import MediaRepository, { type MediaItem } from '../core/repositories/MediaRepository';
+import DocumentsLibrary from '../components/DocumentsLibrary';
 
 function formatSize(size: number): string {
     return size > 1024 * 1024
@@ -76,6 +77,7 @@ export default function MediaPage() {
     return(
         <div className="page">
             <h2>Médiathèque</h2>
+            <h3>Images</h3>
             <p>Images utilisables dans les pages : JPEG, PNG, WebP ou GIF, 5 Mo maximum.</p>
 
             <form className="gestionara-form" onSubmit={handleUpload}>
@@ -109,6 +111,8 @@ export default function MediaPage() {
                     </div>
                 ))}
             </div>
+
+            <DocumentsLibrary />
         </div>
     );
 }

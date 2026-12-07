@@ -82,6 +82,7 @@ location / {
     proxy_pass http://127.0.0.1:8000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Real-IP $remote_addr;
 }
 
 location /static/ {
@@ -93,8 +94,8 @@ location /media/ {
     alias /var/www/voxeling-media/;
 }
 
-# Envoi d'images jusqu'à 5 Mo depuis Gestionara
-client_max_body_size 6m;
+# Envoi d'images (5 Mo) et de documents PDF (10 Mo) depuis Gestionara
+client_max_body_size 11m;
 ```
 
 Sans `X-Forwarded-Proto`, les liens envoyés par e-mail (définition du mot de passe) sont en `http://` et la connexion au back-office échoue (cookies `Secure`).
@@ -109,6 +110,35 @@ Sans `X-Forwarded-Proto`, les liens envoyés par e-mail (définition du mot de p
 | Statut staff | Tout, plus les utilisateurs, les menus et les paramètres du site |
 
 Un relecteur ou un publieur doit aussi être dans `Employee` pour accéder à Gestionara. Sans circuit de validation, tout membre de `Employee` publie directement. Les groupes `Reviewer` et `Publisher` se créent dans l'admin Django (`/admin/`).
+
+## Statistiques du site
+
+Gestionara mesure lui-même la fréquentation, sans cookie ni outil externe :
+
+- une page vue est enregistrée pour chaque page HTML du site affichée à un visiteur non connecté (robots exclus) ;
+- l'IP n'est jamais stockée : seule une empreinte de l'IP et du navigateur, salée avec un sel qui change chaque jour, sert à compter les visites ;
+- les données brutes sont gardées 13 mois, puis remplacées par des totaux par jour.
+
+Cette dernière étape se lance chaque nuit par cron :
+
+```bash
+0 3 * * * cd /chemin/du/projet && venv/bin/python manage.py archive_stats
+```
+
+Sans `X-Real-IP` dans la configuration nginx, tous les visiteurs ont l'IP de nginx et les visites sont sous-comptées.
+
+## Langues du site
+
+Le français est la langue par défaut, sans préfixe dans les adresses (`/contact/`). L'anglais a ses adresses en `/en/` ; il s'ouvre aux visiteurs dans Gestionara, « Paramètres globaux ». Les pages se traduisent depuis « Contenus » (bouton Traduire) et chaque langue a ses menus.
+
+Les textes fixes des gabarits sont dans `locale/en/LC_MESSAGES/django.po`. Après un changement de texte (gettext requis) :
+
+```bash
+python manage.py makemessages -l en -i venv -i gestionara
+python manage.py compilemessages -l en -i venv
+```
+
+Le fichier compilé `django.mo` est versionné : rien à compiler au déploiement.
 
 ## Variables d'environnement
 

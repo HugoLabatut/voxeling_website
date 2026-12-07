@@ -1,0 +1,54 @@
+{# Un bloc de page ; inclus aussi pour chaque bloc d'une colonne #}
+{% load i18n %}
+{% if block.type == "heading" %}
+    {% if block.level == 3 %}<h3>{{ block.text }}</h3>{% else %}<h2>{{ block.text }}</h2>{% endif %}
+{% elif block.type == "paragraph" %}
+    <p>{{ block.text|linebreaksbr }}</p>
+{% elif block.type == "image" %}
+    <figure class="cms-figure{% if block.width %} cms-figure-sized{% endif %}"{% if block.width %} style="--cms-image-width: {{ block.width }}%"{% endif %}>
+        <img src="{{ block.media.file.url }}" alt="{{ block.media.alt }}" width="{{ block.media.width }}" height="{{ block.media.height }}" loading="lazy">
+        {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
+    </figure>
+{% elif block.type == "gallery" %}
+    <div class="cms-gallery">
+        {% for image in block.media %}
+            <img src="{{ image.file.url }}" alt="{{ image.alt }}" width="{{ image.width }}" height="{{ image.height }}" loading="lazy">
+        {% endfor %}
+    </div>
+{% elif block.type == "button" %}
+    <a href="{{ block.url }}" class="btn btn-primary col-md-4">{{ block.label }}</a>
+{% elif block.type == "contact_form" %}
+    {% include "voxeling_main/contact_form.html" %}
+{% elif block.type == "video" %}
+    <figure class="cms-video">
+        <div class="cms-video-frame">
+            {# Sans JavaScript, le lien ouvre la vidéo sur la plateforme #}
+            <a class="cms-video-consent" href="{{ block.watch_url }}" data-embed-url="{{ block.embed_url }}" data-title="{% if block.caption %}{{ block.caption }}{% else %}{% translate 'Vidéo' %}{% endif %}" target="_blank" rel="noopener">
+                <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+                <strong>{% if block.caption %}{% blocktranslate with caption=block.caption %}Lire la vidéo « {{ caption }} »{% endblocktranslate %}{% else %}{% translate "Lire la vidéo" %}{% endif %}</strong>
+                <small>{% blocktranslate with provider=block.provider_name %}La vidéo est hébergée par {{ provider }}. En la lançant, vous acceptez que {{ provider }} reçoive votre adresse IP.{% endblocktranslate %}</small>
+            </a>
+        </div>
+        {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
+    </figure>
+{% elif block.type == "file" %}
+    <a class="cms-file" href="{{ block.document.file.url }}" target="_blank" rel="noopener">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+        <span>
+            {{ block.label|default:block.document.title }}
+            <small>PDF · {{ block.document.size|filesizeformat }}</small>
+        </span>
+    </a>
+{% elif block.type == "columns" %}
+    <div class="cms-columns" style="--cms-columns: {{ block.count }}">
+        {% for column in block.columns %}
+            <div class="cms-column">
+                {% for block in column %}
+                    <div class="cms-block">
+                        {% include "voxeling_main/cms_block.html" %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
