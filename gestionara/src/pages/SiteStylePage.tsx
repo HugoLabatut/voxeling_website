@@ -29,7 +29,7 @@ const SOCIAL_LINKS: { field: 'facebook_url' | 'instagram_url' | 'linkedin_url'; 
 ];
 
 // Champs calculés par le serveur : ils ne sont pas renvoyés à l'enregistrement
-const READ_ONLY_FIELDS = ['logo_url', 'font_url', 'variables', 'fonts'];
+const READ_ONLY_FIELDS = ['logo_url', 'favicon_url', 'font_url', 'variables', 'fonts'];
 
 function toUpdate(style: SiteStyle): SiteStyleUpdate {
     return Object.fromEntries(Object.entries(style).filter(([field]) => !READ_ONLY_FIELDS.includes(field))) as SiteStyleUpdate;
@@ -39,7 +39,9 @@ export default function SiteStylePage() {
     const [style, setStyle] = useState<SiteStyle | null>(null);
     const [draft, setDraft] = useState<SiteStyleUpdate | null>(null);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
-    const [picking, setPicking] = useState(false);
+    const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+    // Image en cours de choix dans la médiathèque
+    const [picking, setPicking] = useState<'logo' | 'favicon' | null>(null);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
 
@@ -50,6 +52,7 @@ export default function SiteStylePage() {
             setStyle(loaded);
             setDraft(toUpdate(loaded));
             setLogoUrl(loaded.logo_url);
+            setFaviconUrl(loaded.favicon_url);
         })
         .catch(() => setError('Impossible de charger le style du site.'))
     }, []);
@@ -100,6 +103,7 @@ export default function SiteStylePage() {
             setStyle(saved);
             setDraft(toUpdate(saved));
             setLogoUrl(saved.logo_url);
+            setFaviconUrl(saved.favicon_url);
             setMessage('Style enregistré : il est déjà en ligne sur le site.');
         } catch (err) {
             setError(err instanceof Error ? err.message : "L'enregistrement a échoué.");
@@ -134,12 +138,22 @@ export default function SiteStylePage() {
 
                     <span className="style-field-label">Logo</span>
                     <div className="style-logo">
-                        {logoUrl ? <img src={logoUrl} alt="Logo actuel" /> : <span>Logo Voxeling par défaut</span>}
-                        <button className="btn-prim" type="button" onClick={() => setPicking(true)}><ImagePlus size={16} aria-hidden="true" /> Choisir</button>
+                        {logoUrl ? <img src={logoUrl} alt="Logo actuel" /> : <span>Aucun logo : le nom du site seul</span>}
+                        <button className="btn-prim" type="button" onClick={() => setPicking('logo')}><ImagePlus size={16} aria-hidden="true" /> Choisir</button>
                         {draft.logo !== null && (
                             <button className="btn-dan" type="button" onClick={() => { edit({ logo: null }); setLogoUrl(null); }}><Trash size={16} aria-hidden="true" /> Retirer</button>
                         )}
                     </div>
+
+                    <span className="style-field-label">Icône de l'onglet (favicon)</span>
+                    <div className="style-logo">
+                        {faviconUrl ? <img src={faviconUrl} alt="Icône actuelle" /> : <span>{logoUrl ? 'Le logo' : 'Aucune icône'}</span>}
+                        <button className="btn-prim" type="button" onClick={() => setPicking('favicon')}><ImagePlus size={16} aria-hidden="true" /> Choisir</button>
+                        {draft.favicon !== null && (
+                            <button className="btn-dan" type="button" onClick={() => { edit({ favicon: null }); setFaviconUrl(null); }}><Trash size={16} aria-hidden="true" /> Retirer</button>
+                        )}
+                    </div>
+                    <small>Image carrée, 512 × 512 pixels de préférence.</small>
 
                     <h3>Couleurs</h3>
                     {COLORS.map((color) => (
@@ -249,11 +263,16 @@ export default function SiteStylePage() {
             {picking && (
                 <MediaPickerWdw
                     multiple={false}
-                    selected={draft.logo !== null ? [draft.logo] : []}
-                    onClose={() => setPicking(false)}
+                    selected={draft[picking] !== null ? [draft[picking]] : []}
+                    onClose={() => setPicking(null)}
                     onPicked={([mediaId], items) => {
-                        edit({ logo: mediaId ?? null });
-                        setLogoUrl(items.find((item) => item.id === mediaId)?.url ?? null);
+                        const url = items.find((item) => item.id === mediaId)?.url ?? null;
+                        edit({ [picking]: mediaId ?? null });
+                        if (picking === 'logo') {
+                            setLogoUrl(url);
+                        } else {
+                            setFaviconUrl(url);
+                        }
                     }}
                 />
             )}

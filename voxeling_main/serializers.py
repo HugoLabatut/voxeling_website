@@ -5,7 +5,8 @@ from rest_framework.validators import UniqueValidator
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from .models import Page, Media, Document, MenuItem, SiteSettings, SiteStyle, UserPreferences, SITE_FONTS, RESERVED_SLUGS
+import re
+from .models import Page, Media, Document, MenuItem, SiteIdentity, SiteSettings, SiteStyle, UserPreferences, SITE_FONTS, RESERVED_SLUGS
 from .blocks import clean_blocks, is_safe_url, BlockError
 
 MEDIA_ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
@@ -128,6 +129,8 @@ class PageListSerializer(serializers.ModelSerializer):
             return None
         return page.author.get_full_name().strip() or page.author.get_username()
 
+CUSTOM_CODE_MAX_LENGTH = 50_000
+
 class PageSerializer(PageListSerializer):
     class Meta:
         model = Page
@@ -136,6 +139,8 @@ class PageSerializer(PageListSerializer):
             "seo_title",
             "seo_description",
             "noindex",
+            "custom_css",
+            "custom_js",
             "created_at"
         )
         read_only_fields = ("translation_of", "status", "published_at", "created_at", "updated_at")
@@ -143,7 +148,8 @@ class PageSerializer(PageListSerializer):
         validators = []
 
     def validate_slug(self, slug):
-        if slug in RESERVED_SLUGS:
+        # Les modules installés ont leurs pages publiques sous /<nom>/
+        if slug in RESERVED_SLUGS or slug in settings.GESTIONARA_MODULES:
             raise serializers.ValidationError("Cette adresse est réservée par le site.")
         return slug
 
@@ -168,6 +174,27 @@ class PageSerializer(PageListSerializer):
             return clean_blocks(content)
         except BlockError as error:
             raise serializers.ValidationError(str(error))
+
+    def validate_custom_css(self, code):
+        return self.clean_custom_code("custom_css", code, "</style")
+
+    def validate_custom_js(self, code):
+        return self.clean_custom_code("custom_js", code, "</script")
+
+    def clean_custom_code(self, field, code, closing_tag):
+        # Le JavaScript d'une page s'exécute chez chaque visiteur, et dans la prévisualisation
+        # avec la session de qui l'ouvre : seul un administrateur l'écrit
+        code = code.strip()
+        current = getattr(self.instance, field, "")
+        request = self.context.get("request")
+        if code != current and not (request and request.user.is_staff):
+            raise serializers.ValidationError("Seul un administrateur modifie le code personnalisé d'une page.")
+        if len(code) > CUSTOM_CODE_MAX_LENGTH:
+            raise serializers.ValidationError(f"Le code dépasse {CUSTOM_CODE_MAX_LENGTH} caractères.")
+        # Le code est inséré tel quel dans <style> ou <script> : il ne doit pas pouvoir en sortir
+        if closing_tag in code.lower() or "<!--" in code:
+            raise serializers.ValidationError(f"Le code ne peut pas contenir « {closing_tag}> » ni « <!-- ».")
+        return code
 
 class PageStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Page.Status.choices)
@@ -262,6 +289,7 @@ class DocumentSerializer(serializers.ModelSerializer):
 
 class SiteStyleSerializer(serializers.ModelSerializer):
     logo_url = serializers.SerializerMethodField()
+    favicon_url = serializers.SerializerMethodField()
     font_url = serializers.CharField(read_only=True)
     variables = serializers.DictField(source="css_variables", read_only=True)
     fonts = serializers.SerializerMethodField()
@@ -272,6 +300,8 @@ class SiteStyleSerializer(serializers.ModelSerializer):
             "site_name",
             "logo",
             "logo_url",
+            "favicon",
+            "favicon_url",
             "primary_color",
             "background_color",
             "text_color",
@@ -294,6 +324,9 @@ class SiteStyleSerializer(serializers.ModelSerializer):
 
     def get_logo_url(self, site_style):
         return site_style.logo.file.url if site_style.logo else None
+
+    def get_favicon_url(self, site_style):
+        return site_style.favicon.file.url if site_style.favicon else None
 
     def get_fonts(self, site_style):
         return [{"key": key, "label": font[0]} for key, font in SITE_FONTS.items()]
@@ -359,3 +392,57 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Langue inconnue.")
         # La langue par défaut reste ouverte : c'est elle qui sert les adresses sans préfixe
         return [code for code in known if code in languages or code == settings.LANGUAGE_CODE]
+
+class SiteIdentitySerializer(serializers.ModelSerializer):
+    home_page_title = serializers.CharField(source="home_page.title", read_only=True, default=None)
+    missing_legal_fields = serializers.ListField(read_only=True)
+
+    class Meta:
+        model = SiteIdentity
+        fields = (
+            "company_name",
+            "legal_form",
+            "address",
+            "email",
+            "phone",
+            "siren",
+            "registration",
+            "naf_code",
+            "vat_number",
+            "vat_exempt",
+            "publisher",
+            "host_name",
+            "host_address",
+            "host_phone",
+            "host_url",
+            "description",
+            "home_page",
+            "home_page_title",
+            "missing_legal_fields",
+        )
+
+    def to_internal_value(self, data):
+        # Espaces superflus retirés de tous les textes
+        data = {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}
+        return super().to_internal_value(data)
+
+    def validate_siren(self, siren):
+        siren = re.sub(r"\s+", "", siren)
+        if siren and not re.fullmatch(r"\d{9}|\d{14}", siren):
+            raise serializers.ValidationError("Le SIREN compte 9 chiffres (14 pour un SIRET).")
+        return siren
+
+    def validate_vat_number(self, vat_number):
+        vat_number = re.sub(r"\s+", "", vat_number).upper()
+        if vat_number and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{2,13}", vat_number):
+            raise serializers.ValidationError("Numéro de TVA invalide : il commence par le code du pays, par exemple FR.")
+        return vat_number
+
+    def validate_host_url(self, host_url):
+        if host_url and not host_url.startswith("https://"):
+            raise serializers.ValidationError("L'adresse du site de l'hébergeur commence par https://.")
+        return host_url
+
+    def validate_home_page(self, page):
+        # L'accueil suit les traductions : on garde la page d'origine
+        return page.translation_root() if page else None

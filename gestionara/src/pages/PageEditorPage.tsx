@@ -41,6 +41,8 @@ function toDraft(page: PageDetail): Required<PageUpdate> {
         seo_title: page.seo_title,
         seo_description: page.seo_description,
         noindex: page.noindex,
+        custom_css: page.custom_css,
+        custom_js: page.custom_js,
     };
 }
 
@@ -165,6 +167,7 @@ export default function PageEditorPage() {
                     onChange={(content) => edit({ content })}
                     onMediaChanged={loadMedia}
                     sidebar={
+                        <>
                         <div className="editor-sidebar-section">
                             <h3>Paramètres de la page</h3>
                             <label htmlFor="slug">Adresse</label>
@@ -180,6 +183,19 @@ export default function PageEditorPage() {
                                 <input className="gestionara-form-checkbox" type="checkbox" checked={draft.noindex} onChange={(event) => edit({ noindex: event.target.checked })} /> Masquer aux moteurs de recherche
                             </label>
                         </div>
+                        {user.is_staff && (
+                            <details className="editor-sidebar-section editor-custom-code">
+                                <summary><h3>Code personnalisé</h3>{(draft.custom_css || draft.custom_js) && ' · actif'}</summary>
+                                <label htmlFor="custom_css">CSS</label>
+                                <textarea className="gestionara-form-textarea editor-code" id="custom_css" rows={6} spellCheck={false} placeholder="main h1 { color: #c0392b; }" value={draft.custom_css} onChange={(event) => edit({ custom_css: event.target.value })} />
+                                <label htmlFor="custom_js">JavaScript</label>
+                                <textarea className="gestionara-form-textarea editor-code" id="custom_js" rows={6} spellCheck={false} aria-describedby="custom-code-help" value={draft.custom_js} onChange={(event) => edit({ custom_js: event.target.value })} />
+                                <small id="custom-code-help">
+                                    Ajouté à cette page sur le site et dans la prévisualisation, pas dans l'éditeur. Pour passer devant le style du site, préfixez vos règles par main. Le JavaScript s'exécute chez chaque visiteur : n'y collez que du code dont vous connaissez l'origine.
+                                </small>
+                            </details>
+                        )}
+                        </>
                     }
                 />
             </fieldset>

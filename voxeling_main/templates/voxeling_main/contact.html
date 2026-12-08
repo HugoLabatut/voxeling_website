@@ -1,10 +1,8 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Entreprise Voxeling - {% translate "Contact" %}{% endblock %}
-{% block meta_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}
-{% block og_title %}Entreprise Voxeling - {% translate "Contact" %}{% endblock %}
-{% block og_description %}{% translate "Un besoin ? Contactons-nous. Remettons l'humain au centre des choses." %}{% endblock %}
+{% block title %}{{ site_style.site_name }} - {% translate "Contact" %}{% endblock %}
+{% block og_title %}{{ site_style.site_name }} - {% translate "Contact" %}{% endblock %}
 
 {% block maincontent %}
     <h1 class="apparition">{% translate "Contactons-nous" %}</h1>

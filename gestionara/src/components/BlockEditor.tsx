@@ -14,12 +14,14 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { Monitor, Smartphone, Tablet, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Block, BlockType } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
 import DocumentRepository, { type DocumentItem } from '../core/repositories/DocumentRepository';
 import SiteRepository, { type SiteStyle } from '../core/repositories/SiteRepository';
-import { BLOCK_ICONS, BLOCK_LABELS, newBlock, replaceBlock } from '../core/blocks';
+import { blockLabel, newBlock, replaceBlock } from '../core/blocks';
+import BlockTypeIcon from './BlockTypeIcon';
 import { EditorContext } from '../core/editorContext';
 import BlockPalette from './BlockPalette';
 import SortableBlock from './SortableBlock';
@@ -37,6 +39,15 @@ type BlockEditorProps = {
 }
 
 const END_ZONE = 'canvas-end';
+
+type Device = 'desktop' | 'tablet' | 'mobile';
+
+// Largeurs d'écran simulées : le canevas se rétrécit, ses règles @container suivent
+const DEVICES: { device: Device; label: string; icon: LucideIcon; width: number | null }[] = [
+    { device: 'desktop', label: 'Ordinateur', icon: Monitor, width: null },
+    { device: 'tablet', label: 'Tablette', icon: Tablet, width: 768 },
+    { device: 'mobile', label: 'Mobile', icon: Smartphone, width: 375 },
+];
 
 function paletteType(id: string | number): BlockType | null {
     const value = String(id);
@@ -58,10 +69,11 @@ function canvasStyle(siteStyle: SiteStyle | null): CSSProperties {
     if (!siteStyle) {
         return {};
     }
+    // Les noms du site restent aussi définis : les styles des modules (site.css) s'en servent
     return Object.fromEntries(
         Object.entries(siteStyle.variables)
             .filter(([name]) => name in CANVAS_VARIABLES)
-            .map(([name, value]) => [CANVAS_VARIABLES[name], value])
+            .flatMap(([name, value]) => [[name, value], [CANVAS_VARIABLES[name], value]])
     ) as CSSProperties;
 }
 
@@ -91,6 +103,8 @@ export default function BlockEditor({
     const [pickingDocumentFor, setPickingDocumentFor] = useState<Block | null>(null);
     const [documents, setDocuments] = useState<DocumentItem[]>([]);
     const [siteStyle, setSiteStyle] = useState<SiteStyle | null>(null);
+    const [device, setDevice] = useState<Device>('desktop');
+    const deviceWidth = DEVICES.find((option) => option.device === device)?.width ?? null;
 
     const loadDocuments = useCallback(() => {
         new DocumentRepository().getDocuments().then(setDocuments).catch(() => setDocuments([]));
@@ -119,20 +133,20 @@ export default function BlockEditor({
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     );
 
-    function blockLabel(id: string | number) {
+    function dragLabel(id: string | number) {
         const type = paletteType(id);
         if (type) {
-            return `nouveau bloc ${BLOCK_LABELS[type]}`;
+            return `nouveau bloc ${blockLabel(type)}`;
         }
         const index = blocks.findIndex((block) => block.id === id);
-        return index === -1 ? 'bloc' : `bloc ${index + 1} (${BLOCK_LABELS[blocks[index].type]})`;
+        return index === -1 ? 'bloc' : `bloc ${index + 1} (${blockLabel(blocks[index].type)})`;
     }
 
     const announcements: Announcements = {
-        onDragStart: ({ active }) => `Déplacement du ${blockLabel(active.id)}.`,
-        onDragOver: ({ active, over }) => over ? `Le ${blockLabel(active.id)} survole le ${blockLabel(over.id)}.` : `Le ${blockLabel(active.id)} est hors de la page.`,
-        onDragEnd: ({ active, over }) => over ? `Le ${blockLabel(active.id)} est déposé.` : `Le ${blockLabel(active.id)} est relâché hors de la page.`,
-        onDragCancel: ({ active }) => `Déplacement du ${blockLabel(active.id)} annulé.`,
+        onDragStart: ({ active }) => `Déplacement du ${dragLabel(active.id)}.`,
+        onDragOver: ({ active, over }) => over ? `Le ${dragLabel(active.id)} survole le ${dragLabel(over.id)}.` : `Le ${dragLabel(active.id)} est hors de la page.`,
+        onDragEnd: ({ active, over }) => over ? `Le ${dragLabel(active.id)} est déposé.` : `Le ${dragLabel(active.id)} est relâché hors de la page.`,
+        onDragCancel: ({ active }) => `Déplacement du ${dragLabel(active.id)} annulé.`,
     };
 
     function update(updated: Block) {
@@ -213,8 +227,6 @@ export default function BlockEditor({
         }
     }
 
-    const DraggedIcon = draggedType ? BLOCK_ICONS[draggedType] : null;
-
     return(
         <EditorContext.Provider value={{
             media,
@@ -239,7 +251,25 @@ export default function BlockEditor({
             onDragCancel={() => { setDraggedType(null); setInsertBefore(null); }}
         >
             <div className="editor-layout">
-                <div className="site-canvas" style={canvasStyle(siteStyle)}>
+                <div className="canvas-viewport">
+                <div className="canvas-devices" role="radiogroup" aria-label="Largeur d'écran de l'aperçu">
+                    {DEVICES.map(({ device: option, label, icon: Icon, width }) => (
+                        <button
+                            key={option}
+                            type="button"
+                            role="radio"
+                            aria-checked={device === option}
+                            className={`canvas-device${device === option ? ' active' : ''}`}
+                            onClick={() => setDevice(option)}
+                        >
+                            <Icon size={16} aria-hidden="true" /> {label}{width && <small>{width} px</small>}
+                        </button>
+                    ))}
+                </div>
+                <div
+                    className={`site-canvas${deviceWidth ? ' site-canvas-device' : ''}`}
+                    style={{ ...canvasStyle(siteStyle), ...(deviceWidth ? { maxWidth: `${deviceWidth}px` } : {}) }}
+                >
                     <textarea
                         className="site-editable site-title"
                         aria-label="Titre de la page"
@@ -268,6 +298,7 @@ export default function BlockEditor({
                     </SortableContext>
                     <CanvasEndZone empty={blocks.length === 0} />
                 </div>
+                </div>
 
                 <aside className="editor-sidebar">
                     <BlockPalette onAdd={(type) => insert(type, blocks.length)} />
@@ -276,10 +307,10 @@ export default function BlockEditor({
             </div>
 
             <DragOverlay dropAnimation={null}>
-                {draggedType && DraggedIcon && (
+                {draggedType && (
                     <div className="palette-item palette-overlay">
-                        <DraggedIcon size={20} aria-hidden="true" />
-                        {BLOCK_LABELS[draggedType]}
+                        <BlockTypeIcon type={draggedType} />
+                        {blockLabel(draggedType)}
                     </div>
                 )}
             </DragOverlay>

@@ -8,7 +8,10 @@ import UserRepository from '../core/repositories/UserRepository';
 import { evolution } from '../core/formatStats';
 import VisitsChart from '../components/VisitsChart';
 import BarList from '../components/BarList';
+import InvoicingCard from '../components/InvoicingCard';
 import { useTranslation } from '../core/i18n';
+import { useModules } from '../core/modulesContext';
+import { isAllowed } from '../core/modules';
 
 const PERIODS: StatsPeriod[] = [7, 30, 90];
 
@@ -40,10 +43,16 @@ function StatTile({ label, value, previous, days }: StatTileProps) {
 
 export default function HomePage() {
     const { t } = useTranslation();
+    const { active } = useModules();
+    // Cartes ajoutées par les modules activés
+    const moduleCards = active.flatMap(({ info, front }) =>
+        (front.dashboardCards ?? []).filter((card) => isAllowed(info, card.permission)).map((card) => ({ ...card, key: `${info.name}-${card.id}` }))
+    );
     const [days, setDays] = useState<StatsPeriod>(30);
     const [stats, setStats] = useState<SiteStats | null>(null);
     const [pages, setPages] = useState<PageSummary[]>([]);
     const [name, setName] = useState('');
+    const [canInvoice, setCanInvoice] = useState(false);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -55,7 +64,7 @@ export default function HomePage() {
 
     useEffect(() => {
         new PageRepository().getPages().then(setPages).catch(() => setPages([]));
-        new UserRepository().getCurrentUser().then((user) => setName(user.name)).catch(() => setName(''));
+        new UserRepository().getCurrentUser().then((user) => { setName(user.name); setCanInvoice(user.can_invoice); }).catch(() => setName(''));
     }, []);
 
     const recentPages = [...pages]
@@ -152,6 +161,20 @@ export default function HomePage() {
                                 <Link to="/content">{t('Voir les contenus')}</Link>
                             </p>
                         </section>
+
+                        {canInvoice && (
+                            <section className="dashboard-card">
+                                <h3>{t('Facturation')}</h3>
+                                <InvoicingCard />
+                            </section>
+                        )}
+
+                        {moduleCards.map(({ key, title, Card }) => (
+                            <section key={key} className="dashboard-card">
+                                <h3>{t(title)}</h3>
+                                <Card />
+                            </section>
+                        ))}
                     </div>
                 </>
             )}

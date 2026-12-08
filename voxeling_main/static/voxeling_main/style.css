@@ -170,9 +170,41 @@ main a {
     width: 100%;
 }
 
-.cms-figure figcaption {
+/* Ancrage d'une image plus étroite que la page */
+.cms-figure-center {
+    margin-inline: auto;
+    text-align: center;
+}
+
+.cms-figure-right {
+    margin-left: auto;
+    text-align: right;
+}
+
+/* Texte enrichi */
+.cms-text p,
+.cms-text ul,
+.cms-text ol {
+    margin-bottom: 0.75rem;
+}
+
+.cms-text > :last-child {
+    margin-bottom: 0;
+}
+
+.cms-text a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.cms-figure figcaption,
+.cms-gallery figcaption {
     margin-top: 0.5rem;
     font-style: oblique;
+}
+
+.cms-gallery figure {
+    margin: 0;
 }
 
 .cms-gallery {

@@ -37,6 +37,8 @@ export type SiteStyle = {
     site_name: string;
     logo: number | null;
     logo_url: string | null;
+    favicon: number | null;
+    favicon_url: string | null;
     primary_color: string;
     background_color: string;
     text_color: string;
@@ -57,10 +59,46 @@ export type SiteStyle = {
     fonts: { key: string; label: string }[];
 }
 
-export type SiteStyleUpdate = Omit<SiteStyle, 'logo_url' | 'font_url' | 'variables' | 'fonts'>
+export type SiteStyleUpdate = Omit<SiteStyle, 'logo_url' | 'favicon_url' | 'font_url' | 'variables' | 'fonts'>
+
+export type SiteIdentity = {
+    company_name: string;
+    legal_form: string;
+    address: string;
+    email: string;
+    phone: string;
+    siren: string;
+    registration: string;
+    naf_code: string;
+    vat_number: string;
+    vat_exempt: boolean;
+    publisher: string;
+    host_name: string;
+    host_address: string;
+    host_phone: string;
+    host_url: string;
+    description: string;
+    home_page: number | null;
+    home_page_title: string | null;
+    // Mentions légales obligatoires encore vides
+    missing_legal_fields: string[];
+}
+
+export type SiteIdentityUpdate = Partial<Omit<SiteIdentity, 'home_page_title' | 'missing_legal_fields'>>
 
 export default class SiteRepository
 {
+    public async getIdentity(): Promise<SiteIdentity> {
+        return apiFetch('/api/gestionara/identity/');
+    }
+
+    public async updateIdentity(data: SiteIdentityUpdate): Promise<SiteIdentity> {
+        return apiFetch('/api/gestionara/identity/', {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        });
+    }
+
     public async getStyle(): Promise<SiteStyle> {
         return apiFetch('/api/gestionara/style/');
     }

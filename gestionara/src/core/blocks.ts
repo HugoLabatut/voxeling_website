@@ -1,7 +1,8 @@
-import { Columns2, FileText, Heading, Image, LayoutGrid, Mail, MousePointerClick, Pilcrow, Video, type LucideIcon } from 'lucide-react';
-import type { Block, BlockType } from './repositories/PageRepository';
+import { Columns2, FileText, Heading, Image, LayoutGrid, Mail, MousePointerClick, Pilcrow, Puzzle, Video, type LucideIcon } from 'lucide-react';
+import type { Block, BlockType, CoreBlockType, ModuleBlock } from './repositories/PageRepository';
+import { moduleBlock } from './modules';
 
-export const BLOCK_LABELS: Record<BlockType, string> = {
+export const BLOCK_LABELS: Record<CoreBlockType, string> = {
     heading: 'Titre',
     paragraph: 'Texte',
     image: 'Image',
@@ -13,7 +14,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
     contact_form: 'Formulaire de contact',
 };
 
-export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
+export const BLOCK_ICONS: Record<CoreBlockType, LucideIcon> = {
     heading: Heading,
     paragraph: Pilcrow,
     image: Image,
@@ -25,22 +26,50 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
     contact_form: Mail,
 };
 
-export const BLOCK_TYPES = Object.keys(BLOCK_LABELS) as BlockType[];
+export const BLOCK_TYPES = Object.keys(BLOCK_LABELS) as CoreBlockType[];
 
 // Ce qu'une colonne peut contenir (mêmes règles que le serveur, voxeling_main/blocks.py)
-export const COLUMN_BLOCK_TYPES: BlockType[] = ['heading', 'paragraph', 'image', 'gallery', 'button', 'video', 'file'];
+export const COLUMN_BLOCK_TYPES: CoreBlockType[] = ['heading', 'paragraph', 'image', 'gallery', 'button', 'video', 'file'];
+
+// Les blocs des modules ont un type "<module>.<bloc>"
+export function isModuleBlockType(type: BlockType): type is ModuleBlock['type'] {
+    return type.includes('.');
+}
+
+export function isModuleBlock(block: Block): block is ModuleBlock {
+    return isModuleBlockType(block.type);
+}
+
+export function blockLabel(type: BlockType): string {
+    if (isModuleBlockType(type)) {
+        return moduleBlock(type)?.block.label ?? `Bloc du module « ${type.split('.')[0]} »`;
+    }
+    return BLOCK_LABELS[type];
+}
+
+export function blockIcon(type: BlockType): LucideIcon {
+    if (isModuleBlockType(type)) {
+        return moduleBlock(type)?.block.icon ?? Puzzle;
+    }
+    return BLOCK_ICONS[type];
+}
 
 // Largeur d'une image, en pourcentage de la place disponible (mêmes bornes que le serveur)
 export const IMAGE_MIN_WIDTH = 10;
 export const IMAGE_MAX_WIDTH = 100;
 
+export type ImageAlign = 'left' | 'center' | 'right';
+
 export function newBlock(type: BlockType): Block {
     const id = crypto.randomUUID();
+    if (isModuleBlockType(type)) {
+        return { id, type, data: moduleBlock(type)?.block.create() ?? {} };
+    }
     switch (type) {
         case 'heading':
             return { id, type, level: 2, text: '' };
         case 'paragraph':
-            return { id, type, text: '' };
+            return { id, type, format: 'html', text: '' };
         case 'image':
             return { id, type, media: null, caption: '', width: 100 };
         case 'gallery':
@@ -80,6 +109,24 @@ export function videoProvider(url: string): 'YouTube' | 'Vimeo' | null {
         return 'Vimeo';
     }
     return null;
+}
+
+// Texte brut d'avant la v0.9 → HTML : paragraphes séparés par une ligne vide, retours à la ligne gardés
+export function plainTextToHtml(text: string): string {
+    const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    return escaped
+        .split(/\n{2,}/)
+        .filter((paragraph) => paragraph.trim() !== '')
+        .map((paragraph) => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+        .join('');
+}
+
+// Liens acceptés par le serveur (voxeling_main/blocks.py, is_safe_url)
+export function isSafeLink(url: string): boolean {
+    return (url.startsWith('/') && !url.startsWith('//')) || /^(https?:|mailto:|tel:)/i.test(url);
 }
 
 export function formatFileSize(size: number): string {

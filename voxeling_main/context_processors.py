@@ -1,6 +1,7 @@
 from django.utils import translation
-from .models import MenuItem, SiteStyle
+from .models import MenuItem, SiteIdentity, SiteStyle
 from .languages import language_links
+from .modules.registry import enabled_module_names, module_configs
 
 def site_menus(request):
     # Chaque langue a ses menus
@@ -15,10 +16,18 @@ def is_visible(item):
     return item.page is None or item.page.is_live()
 
 def site_style(request):
-    return {"site_style": SiteStyle.load()}
+    return {"site_style": SiteStyle.load(), "site_identity": SiteIdentity.load()}
 
 def site_languages(request):
     return {
         "current_language": translation.get_language(),
         "language_links": language_links(request)
     }
+
+def site_modules(request):
+    # Feuilles de style des modules activés
+    configs = [config for config in module_configs() if config.manifest and config.site_stylesheet]
+    if not configs:
+        return {"module_stylesheets": []}
+    enabled = enabled_module_names()
+    return {"module_stylesheets": [config.site_stylesheet for config in configs if config.module_name in enabled]}

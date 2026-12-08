@@ -1,7 +1,11 @@
+import json
 import re
 from urllib.parse import parse_qs, urlparse
 
 from .models import Media, Document
+from .modules.contract import BlockError
+from .modules.registry import enabled_module_names, module_blocks
+from .rich_text import clean_rich_text
 
 # Blocs que l'éditeur de pages sait produire et que le site sait afficher
 BLOCK_TYPES = ("heading", "paragraph", "image", "gallery", "button", "contact_form", "columns", "video", "file")
@@ -18,8 +22,14 @@ ALLOWED_URL_SCHEMES = ("http", "https", "mailto", "tel")
 
 GALLERY_MAX_IMAGES = 30
 
-class BlockError(ValueError):
-    pass
+# Texte enrichi : longueur du HTML gardé, et du texte visible
+RICH_TEXT_MAX_HTML = 30_000
+RICH_TEXT_MAX_TEXT = 10_000
+
+IMAGE_ALIGNS = ("left", "center", "right")
+
+# Données d'un bloc de module dont le module est désactivé ou retiré : gardées telles quelles
+MODULE_BLOCK_MAX_SIZE = 20_000
 
 def is_safe_url(url):
     # Lien interne ("/contact/") ou externe sûr : jamais de javascript:
@@ -45,6 +55,34 @@ def clean_text(block, key, max_length, required=True):
     if len(value) > max_length:
         raise BlockError(f"Le champ « {name} » dépasse {max_length} caractères.")
     return value
+
+def clean_paragraph_html(value):
+    if not isinstance(value, str):
+        raise BlockError("Le champ « texte » doit être un texte.")
+    if len(value) > RICH_TEXT_MAX_HTML * 2:
+        raise BlockError("Le texte est trop long.")
+    html, text_length = clean_rich_text(value, is_safe_url)
+    if text_length == 0:
+        raise BlockError("Le champ « texte » est obligatoire.")
+    if text_length > RICH_TEXT_MAX_TEXT or len(html) > RICH_TEXT_MAX_HTML:
+        raise BlockError(f"Le champ « texte » dépasse {RICH_TEXT_MAX_TEXT} caractères.")
+    return html
+
+def clean_gallery_captions(captions, media):
+    # Description de chaque image : { "<id du média>": "texte" }, seulement pour les images de la galerie
+    if not isinstance(captions, dict):
+        raise BlockError("Descriptions de la galerie invalides.")
+    cleaned = {}
+    for media_id in media:
+        caption = captions.get(str(media_id), "")
+        if not isinstance(caption, str):
+            raise BlockError("La description d'une image doit être un texte.")
+        caption = caption.strip()
+        if len(caption) > 255:
+            raise BlockError("La description d'une image dépasse 255 caractères.")
+        if caption:
+            cleaned[str(media_id)] = caption
+    return cleaned
 
 def clean_media_id(value):
     if not isinstance(value, int) or isinstance(value, bool):
@@ -117,6 +155,9 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
     if block_type in BLOCK_TYPES and block_type not in allowed_types:
         raise BlockError("Ce bloc ne peut pas être placé dans une colonne.")
 
+    if isinstance(block_type, str) and "." in block_type:
+        return clean_module_block(block, block_id, in_column=allowed_types is not BLOCK_TYPES)
+
     if block_type == "heading":
         level = block.get("level", 2)
         if level not in (2, 3):
@@ -124,6 +165,9 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
         return {"id": block_id, "type": "heading", "level": level, "text": clean_text(block, "text", 255)}
 
     if block_type == "paragraph":
+        # Avant la v0.9, un texte est brut ; depuis, il est en HTML (format "html")
+        if block.get("format") == "html":
+            return {"id": block_id, "type": "paragraph", "format": "html", "text": clean_paragraph_html(block.get("text", ""))}
         return {"id": block_id, "type": "paragraph", "text": clean_text(block, "text", 10000)}
 
     if block_type == "image":
@@ -136,6 +180,12 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
         # Sans largeur (images d'avant la v0.6), l'image garde sa taille naturelle
         if block.get("width") is not None:
             cleaned["width"] = clean_image_width(block["width"])
+        # Ancrage d'une image plus étroite que la page ; à gauche sans réglage
+        align = block.get("align", "left")
+        if align not in IMAGE_ALIGNS:
+            raise BlockError("Une image s'ancre à gauche, au centre ou à droite.")
+        if align != "left":
+            cleaned["align"] = align
         return cleaned
 
     if block_type == "gallery":
@@ -144,7 +194,12 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
             raise BlockError("Une galerie contient au moins une image.")
         if len(media) > GALLERY_MAX_IMAGES:
             raise BlockError(f"Une galerie contient au plus {GALLERY_MAX_IMAGES} images.")
-        return {"id": block_id, "type": "gallery", "media": [clean_media_id(media_id) for media_id in media]}
+        media = [clean_media_id(media_id) for media_id in media]
+        cleaned = {"id": block_id, "type": "gallery", "media": media}
+        captions = clean_gallery_captions(block.get("captions", {}), media)
+        if captions:
+            cleaned["captions"] = captions
+        return cleaned
 
     if block_type == "button":
         url = clean_text(block, "url", 500)
@@ -184,6 +239,27 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
         }
 
     raise BlockError(f"Type de bloc inconnu : {block_type}.")
+
+def clean_module_block(block, block_id, in_column):
+    # Bloc "<module>.<bloc>" : le module vérifie ses propres données
+    data = block.get("data", {})
+    if not isinstance(data, dict):
+        raise BlockError("Bloc de module invalide.")
+
+    found = module_blocks().get(block["type"])
+    if found is None or found[0] not in enabled_module_names():
+        # Module désactivé ou retiré : le bloc reste dans la page, invisible, et revient avec le module
+        if len(json.dumps(data)) > MODULE_BLOCK_MAX_SIZE:
+            raise BlockError("Les données de ce bloc sont trop volumineuses.")
+        return {"id": block_id, "type": block["type"], "data": data}
+
+    _, module_block = found
+    if in_column and not module_block.in_columns:
+        raise BlockError("Ce bloc ne peut pas être placé dans une colonne.")
+    cleaned = module_block.clean(data)
+    if not isinstance(cleaned, dict):
+        raise BlockError("Le module a renvoyé des données invalides pour ce bloc.")
+    return {"id": block_id, "type": block["type"], "data": cleaned}
 
 def clean_blocks(blocks):
     if not isinstance(blocks, list):
@@ -228,16 +304,37 @@ def used_ids(blocks, kind):
 def used_media_ids(blocks):
     return used_ids(blocks, "media")
 
-def display_block(block, media, documents):
+def display_module_block(block, enabled):
+    found = module_blocks().get(block["type"])
+    if found is None or found[0] not in enabled:
+        return None
+    module, module_block = found
+    data = module_block.display(block["data"]) if module_block.display else block["data"]
+    if data is None:
+        return None
+    return {**block, "module": module, "data": data, "module_template": module_block.template}
+
+def display_block(block, media, documents, enabled=frozenset()):
     # Bloc prêt pour le gabarit, ou None s'il n'a plus rien à afficher
+    if "." in block["type"]:
+        return display_module_block(block, enabled)
     if block["type"] == "image":
         if block["media"] not in media:
             return None
         return {**block, "media": media[block["media"]]}
 
     if block["type"] == "gallery":
-        images = [media[media_id] for media_id in block["media"] if media_id in media]
-        return {**block, "media": images} if images else None
+        captions = block.get("captions", {})
+        items = [
+            {"image": media[media_id], "caption": captions.get(str(media_id), "")}
+            for media_id in block["media"] if media_id in media
+        ]
+        return {**block, "items": items} if items else None
+
+    if block["type"] == "paragraph" and block.get("format") == "html":
+        # Nettoyé à l'enregistrement ; nettoyé encore ici, au cas où le contenu viendrait d'ailleurs
+        html, _ = clean_rich_text(block["text"], is_safe_url)
+        return {**block, "html": html}
 
     if block["type"] == "file":
         if block["document"] not in documents:
@@ -250,7 +347,7 @@ def display_block(block, media, documents):
 
     if block["type"] == "columns":
         columns = [
-            [child for child in (display_block(child, media, documents) for child in column) if child]
+            [child for child in (display_block(child, media, documents, enabled) for child in column) if child]
             for column in block["columns"]
         ]
         return {**block, "columns": columns, "count": len(columns)}
@@ -261,9 +358,11 @@ def blocks_for_display(blocks):
     # Remplace les identifiants d'images et de documents par les objets (une requête chacun)
     media = Media.objects.in_bulk(used_ids(blocks, "media"))
     documents = Document.objects.in_bulk(used_ids(blocks, "document"))
+    has_module_blocks = any("." in block["type"] for block in walk_blocks(blocks))
+    enabled = enabled_module_names() if has_module_blocks else frozenset()
     displayed = []
     for block in blocks:
-        block = display_block(block, media, documents)
+        block = display_block(block, media, documents, enabled)
         if block:
             displayed.append(block)
     return displayed

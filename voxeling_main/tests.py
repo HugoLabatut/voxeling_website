@@ -776,3 +776,75 @@ class InterfaceLanguageTests(CmsTestCase):
         self.assertEqual(UserPreferences.objects.get(user=self.employee).language, "en")
 
         self.assertEqual(self.client.patch(url, {"language": "klingon"}, format="json").status_code, 400)
+
+# v0.7 : contrat des modules (le module d'exemple a ses propres tests : modules/exemple/tests.py)
+
+import json as json_module
+from pathlib import Path
+
+from django.conf import settings
+from django.test import SimpleTestCase
+
+from .modules.checks import check_modules
+from .modules.manifest import ManifestError, validate_manifest
+from .version import GESTIONARA_VERSION
+
+def manifest(**fields):
+    data = {
+        "name": "chambres",
+        "label": "Chambres",
+        "version": "1.0.0",
+        "author": "Voxeling",
+        "description": "Présentation des chambres",
+        "gestionara": "0.7.0",
+    }
+    data.update(fields)
+    return data
+
+class ModuleManifestTests(SimpleTestCase):
+    def test_valid_manifest_gets_defaults(self):
+        cleaned = validate_manifest(manifest(permissions=[{"codename": "gerer", "label": "Gérer"}]), "chambres")
+        self.assertEqual(cleaned["dependencies"], [])
+        self.assertEqual(cleaned["permissions"][0]["default_groups"], [])
+
+    def test_invalid_manifests_are_refused(self):
+        for data, folder in (
+            (manifest(), "autre_dossier"),
+            (manifest(name="Chambres"), "Chambres"),
+            (manifest(version="1.0"), "chambres"),
+            (manifest(label=""), "chambres"),
+            (manifest(dependencies="paiement"), "chambres"),
+            (manifest(permissions=[{"codename": "gerer"}]), "chambres"),
+            (manifest(permissions=[{"codename": "gerer", "label": "Gérer", "default_groups": ["Admin"]}]), "chambres"),
+            (manifest(permissions=[{"codename": "gerer", "label": "A"}, {"codename": "gerer", "label": "B"}]), "chambres"),
+        ):
+            with self.assertRaises(ManifestError, msg=data):
+                validate_manifest(data, folder)
+
+    def test_version_matches_package_json(self):
+        package = json_module.loads((Path(settings.BASE_DIR) / "gestionara" / "package.json").read_text())
+        self.assertEqual(package["version"], GESTIONARA_VERSION)
+
+    def test_unknown_module_in_settings_is_reported(self):
+        with override_settings(GESTIONARA_MODULES=[*settings.GESTIONARA_MODULES, "inconnu"]):
+            errors = check_modules()
+        self.assertIn("gestionara.E001", [error.id for error in errors])
+
+class ModuleApiWithoutModulesTests(CmsTestCase):
+    def test_list_is_for_gestionara_users_and_toggle_for_staff(self):
+        url = reverse("gestionara-modules")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.patch(reverse("gestionara-module-detail", kwargs={"name": "inconnu"}), {"enabled": True}, format="json").status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.patch(reverse("gestionara-module-detail", kwargs={"name": "inconnu"}), {"enabled": True}, format="json").status_code, 404)
+
+    def test_block_of_absent_module_is_kept_but_never_shown(self):
+        blocks = clean_blocks([{"id": "a", "type": "absent.carte", "data": {"zoom": 3}}])
+        self.assertEqual(blocks, [{"id": "a", "type": "absent.carte", "data": {"zoom": 3}}])
+        self.create_page(status=Page.Status.PUBLISHED, content=blocks)
+        self.assertEqual(self.client.get("/nos-gites/").status_code, 200)
+
+        with self.assertRaises(BlockError):
+            clean_blocks([{"id": "b", "type": "absent.carte", "data": {"x": "a" * 30000}}])

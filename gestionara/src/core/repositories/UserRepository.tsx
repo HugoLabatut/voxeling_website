@@ -14,6 +14,8 @@ export type UserResponse = Profile & {
     can_publish: boolean;
     can_review: boolean;
     validation_enabled: boolean;
+    // Administrateur, ou permission « Gérer les factures »
+    can_invoice: boolean;
 }
 
 export type ManagedUser = {

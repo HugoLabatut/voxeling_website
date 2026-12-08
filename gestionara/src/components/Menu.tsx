@@ -1,16 +1,24 @@
 import './Menu.css'
 import {NavLink} from 'react-router-dom';
-import {House, Users, LogOut, Settings, UserCog, TextInitial, Images, Palette, PanelLeftClose, PanelLeftOpen} from 'lucide-react'
+import {House, Users, LogOut, Settings, UserCog, TextInitial, Images, Palette, PanelLeftClose, PanelLeftOpen, Puzzle, Receipt, Building2} from 'lucide-react'
 import {useState, useEffect} from 'react';
 import UserRepository from '../core/repositories/UserRepository';
 import packageInfo from '../../package.json'
 import { useTranslation } from '../core/i18n';
+import { useModules } from '../core/modulesContext';
+import { isAllowed } from '../core/modules';
 
 const COLLAPSED_KEY = 'gestionara-menu-collapsed';
 
 export default function Menu() {
     const { t } = useTranslation();
+    const { active } = useModules();
+    // Entrées des modules activés, selon les permissions de l'utilisateur
+    const moduleLinks = active.flatMap(({ info, front }) =>
+        (front.menu ?? []).filter((item) => isAllowed(info, item.permission)).map((item) => ({ ...item, to: `/modules/${info.name}${item.path ? `/${item.path}` : ''}` }))
+    );
     const [isStaff, setIsStaff] = useState(false);
+    const [canInvoice, setCanInvoice] = useState(false);
     const [error, setError] = useState('');
     // Le choix réduit / agrandi est gardé d'une visite à l'autre sur ce navigateur
     const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true');
@@ -25,7 +33,7 @@ export default function Menu() {
         useEffect(() => {
             new UserRepository()
             .getCurrentUser()
-            .then((user) => setIsStaff(user.is_staff))
+            .then((user) => { setIsStaff(user.is_staff); setCanInvoice(user.can_invoice); })
             .catch(() => setError("Impossible de charger le nom d'utilisateur"))
         }, []);
     
@@ -68,12 +76,24 @@ export default function Menu() {
                                 <Images size={18} aria-hidden="true" />
                                 <span className="menu-label">{t("Médiathèque")}</span>
                             </NavLink>
+                            {canInvoice && (
+                            <NavLink to="/invoicing" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Facturation") : undefined}>
+                                <Receipt size={18} aria-hidden="true" />
+                                <span className="menu-label">{t("Facturation")}</span>
+                            </NavLink>
+                            )}
                             {isStaff && (
                             <NavLink to="/users" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Utilisateurs") : undefined}>
                                 <Users size={18} aria-hidden="true" />
                                 <span className="menu-label">{t("Utilisateurs")}</span>
                             </NavLink>
                             )}
+                            {moduleLinks.map((item) => (
+                                <NavLink key={item.to + item.label} to={item.to} end={!item.path} className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t(item.label) : undefined}>
+                                    <item.icon size={18} aria-hidden="true" />
+                                    <span className="menu-label">{t(item.label)}</span>
+                                </NavLink>
+                            ))}
 
                             <hr />
 
@@ -85,6 +105,18 @@ export default function Menu() {
                                 <NavLink to="/site-style" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Style du site") : undefined}>
                                     <Palette size={18} aria-hidden="true" />
                                     <span className="menu-label">{t("Style du site")}</span>
+                                </NavLink>
+                            )}
+                            {isStaff && (
+                                <NavLink to="/site-identity" className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Identité du site") : undefined}>
+                                    <Building2 size={18} aria-hidden="true" />
+                                    <span className="menu-label">{t("Identité du site")}</span>
+                                </NavLink>
+                            )}
+                            {isStaff && (
+                                <NavLink to="/modules" end className={({ isActive }) => `menu-nav-link${isActive ? ' active' : ''}`} title={collapsed ? t("Modules") : undefined}>
+                                    <Puzzle size={18} aria-hidden="true" />
+                                    <span className="menu-label">{t("Modules")}</span>
                                 </NavLink>
                             )}
                             {isStaff && (

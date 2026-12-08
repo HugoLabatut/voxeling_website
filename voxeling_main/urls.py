@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from django.contrib.auth import views as auth_views
+from .invoicing.urls import urlpatterns as invoicing_urlpatterns
 
 # Pages du site : une adresse par langue (/contact/, /en/contact/), voir voxeling_website/urls.py
 site_urlpatterns = [
@@ -34,7 +35,11 @@ urlpatterns = [
     path("api/gestionara/menus/<int:item_id>/", views.menu_detail, name="gestionara-menu-detail"),
     path("api/gestionara/settings/", views.site_settings, name="gestionara-settings"),
     path("api/gestionara/style/", views.site_style, name="gestionara-style"),
+    path("api/gestionara/identity/", views.site_identity, name="gestionara-identity"),
     path("api/gestionara/stats/", views.stats, name="gestionara-stats"),
+    path("api/gestionara/installed-modules/", views.installed_modules, name="gestionara-modules"),
+    path("api/gestionara/installed-modules/<str:name>/", views.installed_module_detail, name="gestionara-module-detail"),
+    *invoicing_urlpatterns,
 
     path(
         "gestionara/set-password/<uidb64>/<token>/",

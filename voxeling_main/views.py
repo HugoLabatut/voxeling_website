@@ -26,14 +26,19 @@ from django.contrib.auth import views as auth_views
 from django.core.cache import cache
 from django.http import Http404
 from django.utils import translation
-from .models import Page, Media, Document, MenuItem, SiteSettings, SiteStyle, UserPreferences
+from .models import Page, Media, Document, MenuItem, SiteIdentity, SiteSettings, SiteStyle, UserPreferences
 from .serializers import PageListSerializer, PageSerializer, PageStatusSerializer
 from .serializers import MediaSerializer, MenuItemSerializer, SiteSettingsSerializer
-from .serializers import DocumentSerializer, SiteStyleSerializer, PreferencesSerializer
+from .serializers import DocumentSerializer, SiteStyleSerializer, PreferencesSerializer, SiteIdentitySerializer
 from .languages import LANGUAGE_NAMES
+from .modules.permissions import has_module_permission
+from .modules.registry import module_configs
+from .models import InstalledModule
+from django.contrib.auth.models import Group, Permission
 from .blocks import blocks_for_display
 from . import workflow
 from . import analytics
+from .invoicing.views import can_invoice
 
 LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCKOUT_SECONDS = 15 * 60
@@ -97,7 +102,8 @@ def current_user(request):
         "is_staff": request.user.is_staff,
         "can_publish": workflow.can_publish(request.user, site_settings),
         "can_review": workflow.can_review(request.user, site_settings),
-        "validation_enabled": site_settings.validation_enabled
+        "validation_enabled": site_settings.validation_enabled,
+        "can_invoice": can_invoice(request.user)
     })
 
 @api_view(["POST"])
@@ -222,7 +228,7 @@ def forbidden(detail):
 @permission_classes([GestionaraPermission])
 def pages(request):
     if request.method == "POST":
-        serializer = PageSerializer(data=request.data)
+        serializer = PageSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         page = serializer.save(author=request.user)
         return Response(PageSerializer(page).data, status=status.HTTP_201_CREATED)
@@ -245,7 +251,7 @@ def page_detail(request, page_id):
         page.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    serializer = PageSerializer(page, data=request.data, partial=True)
+    serializer = PageSerializer(page, data=request.data, partial=True, context={"request": request})
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data)
@@ -290,9 +296,106 @@ def page_translate(request, page_id):
         seo_title=page.seo_title,
         seo_description=page.seo_description,
         noindex=page.noindex,
+        custom_css=page.custom_css,
+        custom_js=page.custom_js,
         author=request.user
     )
     return Response(PageSerializer(translated).data, status=status.HTTP_201_CREATED)
+
+# API des modules installés
+
+MODULE_ROLE_GROUPS = ("Employee", "Reviewer", "Publisher")
+
+def module_data(config, installed, user):
+    manifest = config.manifest
+    data = {
+        "name": manifest["name"],
+        "label": manifest["label"],
+        "description": manifest["description"],
+        "version": manifest["version"],
+        "author": manifest["author"],
+        "dependencies": manifest["dependencies"],
+        "enabled": installed.enabled,
+        # Ce que l'utilisateur connecté peut faire dans ce module
+        "granted": [
+            permission["codename"] for permission in manifest["permissions"]
+            if has_module_permission(user, manifest["name"], permission["codename"])
+        ],
+    }
+    if user.is_staff:
+        groups = {
+            permission.codename: sorted(permission.group_set.filter(name__in=MODULE_ROLE_GROUPS).values_list("name", flat=True))
+            for permission in Permission.objects.filter(content_type__app_label=manifest["name"], content_type__model="module")
+        }
+        data["permissions"] = [
+            {"codename": permission["codename"], "label": permission["label"], "groups": groups.get(permission["codename"], [])}
+            for permission in manifest["permissions"]
+        ]
+    return data
+
+def installed_configs():
+    # Modules chargés et enregistrés (après "manage.py migrate")
+    installed = {module.name: module for module in InstalledModule.objects.all()}
+    return [(config, installed[config.module_name]) for config in module_configs() if config.manifest and config.module_name in installed]
+
+@api_view(["GET"])
+@permission_classes([GestionaraPermission])
+def installed_modules(request):
+    modules = [
+        module_data(config, installed, request.user)
+        for config, installed in installed_configs()
+        # Un employé ne voit que les modules activés
+        if installed.enabled or request.user.is_staff
+    ]
+    return Response(modules)
+
+@api_view(["PATCH"])
+@permission_classes([IsAdminUser])
+def installed_module_detail(request, name):
+    configs = dict((config.module_name, (config, installed)) for config, installed in installed_configs())
+    if name not in configs:
+        raise Http404
+    config, installed = configs[name]
+
+    if "enabled" in request.data:
+        enabled = request.data["enabled"]
+        if not isinstance(enabled, bool):
+            return Response({"detail": "« enabled » vaut true ou false."}, status=status.HTTP_400_BAD_REQUEST)
+        states = {other: other_installed.enabled for other, (_, other_installed) in configs.items()}
+        if enabled:
+            missing = [dependency for dependency in config.manifest["dependencies"] if not states.get(dependency)]
+            if missing:
+                return Response({"detail": f"Activez d'abord : {', '.join(missing)}."}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            dependents = [
+                other for other, (other_config, _) in configs.items()
+                if states[other] and name in other_config.manifest["dependencies"]
+            ]
+            if dependents:
+                return Response({"detail": f"Ces modules en ont besoin : {', '.join(dependents)}."}, status=status.HTTP_400_BAD_REQUEST)
+        installed.enabled = enabled
+        installed.save(update_fields=["enabled", "updated_at"])
+
+    if "permissions" in request.data:
+        # {"<codename>": ["Employee", ...]} : rôles qui reçoivent chaque permission
+        roles = request.data["permissions"]
+        codenames = {permission["codename"] for permission in config.manifest["permissions"]}
+        if not isinstance(roles, dict) or any(
+            codename not in codenames or not isinstance(groups, list) or any(group not in MODULE_ROLE_GROUPS for group in groups)
+            for codename, groups in roles.items()
+        ):
+            return Response({"detail": "Permissions ou rôles inconnus."}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            for codename, groups in roles.items():
+                permission = Permission.objects.get(content_type__app_label=name, content_type__model="module", codename=codename)
+                for group_name in MODULE_ROLE_GROUPS:
+                    group, _ = Group.objects.get_or_create(name=group_name)
+                    if group_name in groups:
+                        group.permissions.add(permission)
+                    else:
+                        group.permissions.remove(permission)
+
+    return Response(module_data(config, installed, request.user))
 
 @api_view(["GET", "POST"])
 @permission_classes([GestionaraPermission])
@@ -402,6 +505,21 @@ def site_style(request):
 
     return Response(SiteStyleSerializer(current).data)
 
+@api_view(["GET", "PATCH"])
+@permission_classes([GestionaraPermission])
+def site_identity(request):
+    current = SiteIdentity.load()
+
+    if request.method == "PATCH":
+        if not request.user.is_staff:
+            return forbidden("Réservé aux administrateurs.")
+        serializer = SiteIdentitySerializer(current, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    return Response(SiteIdentitySerializer(current).data)
+
 STATS_PERIODS = (7, 30, 90)
 
 @api_view(["GET"])
@@ -418,6 +536,12 @@ def stats(request):
 # Create your views here.
 
 def index(request):
+    # Accueil choisi dans Gestionara : la page, ou sa traduction dans la langue demandée
+    home_page = SiteIdentity.load().home_page
+    if home_page:
+        page = home_page.translation_group().filter(language=translation.get_language()).first()
+        if page and page.is_live():
+            return render_cms_page(request, page, home=True)
     return render(request, "voxeling_main/index.html")
 
 def contact(request):
@@ -477,7 +601,7 @@ def gestionara(request, route=None):
 
 
 
-def render_cms_page(request, page, preview=False):
+def render_cms_page(request, page, preview=False, home=False):
     blocks = blocks_for_display(page.content)
     context = {
         "page": page,
@@ -494,6 +618,13 @@ def render_cms_page(request, page, preview=False):
         if translated.is_live()
     }
     request.page_translations[page.language] = request.path_info
+    if home:
+        # Page d'accueil : le choix de langue mène à l'accueil de l'autre langue
+        home_urls = {}
+        for language in request.page_translations:
+            with translation.override(language):
+                home_urls[language] = reverse("index")
+        request.page_translations = home_urls
 
     # La page s'affiche dans sa langue, même en prévisualisation
     with translation.override(page.language):

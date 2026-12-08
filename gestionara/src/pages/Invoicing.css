@@ -1,0 +1,161 @@
+.invoicing-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #646464;
+}
+
+.invoicing-tabs a {
+    padding: 0.5rem 0.9rem;
+    color: black;
+    text-decoration: none;
+    border-radius: 10px 10px 0 0;
+}
+
+.invoicing-tabs a.active {
+    background-color: #c8c8c8;
+    font-weight: 600;
+}
+
+.invoicing-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.invoicing-search {
+    max-width: 20rem;
+}
+
+.invoicing-table .amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.invoicing-muted {
+    color: #646464;
+}
+
+.invoicing-problem {
+    color: rgb(147, 0, 0);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.invoicing-row-actions {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.invoice-status {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid #646464;
+    font-size: 0.9rem;
+}
+
+.invoice-status.issued {
+    background-color: #e8f0ff;
+}
+
+.invoice-status.paid {
+    background-color: #e3f6e8;
+}
+
+.invoice-status.canceled {
+    background-color: #eeeeee;
+    text-decoration: line-through;
+}
+
+.invoice-form,
+.invoice-credit,
+.customer-form,
+.invoicing-settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.invoice-header-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.invoice-header-fields label,
+.invoice-reason,
+.invoice-credit label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.invoice-lines caption {
+    text-align: left;
+    font-weight: 600;
+    padding: 0.5rem 0;
+}
+
+.invoice-lines td {
+    vertical-align: top;
+}
+
+.invoice-lines input[type="text"] {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.25rem;
+}
+
+.invoice-lines input[type="number"] {
+    width: 6.5rem;
+}
+
+.invoice-totals {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: end;
+    gap: 0.25rem 1.5rem;
+    margin: 0.5rem 0;
+}
+
+.invoice-totals dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.invoice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.invoice-lifecycle ol {
+    padding-left: 1.25rem;
+}
+
+.invoice-lifecycle li {
+    margin-bottom: 0.25rem;
+}
+
+.invoicing-settings-form select {
+    max-width: 32rem;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -5,6 +6,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/static/',
   plugins: [react()],
+  resolve: {
+    alias: { '@gestionara/sdk': fileURLToPath(new URL('./src/sdk.ts', import.meta.url)) },
+    dedupe: ['react', 'react-dom', 'react-router-dom', 'lucide-react'],
+  },
+  server: { fs: { allow: ['..'] } },
   build: {
     // Lu par django-vite en production (dist/.vite/manifest.json)
     manifest: true,

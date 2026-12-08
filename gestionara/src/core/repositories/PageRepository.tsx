@@ -12,16 +12,24 @@ export const PAGE_STATUS_LABELS: Record<PageStatus, string> = {
 
 export type Block =
     | { id: string; type: 'heading'; level: 2 | 3; text: string }
-    | { id: string; type: 'paragraph'; text: string }
-    | { id: string; type: 'image'; media: number | null; caption: string; width?: number }
-    | { id: string; type: 'gallery'; media: number[] }
+    // Texte en HTML (format "html") ; sans format, texte brut d'avant la v0.9
+    | { id: string; type: 'paragraph'; text: string; format?: 'html' }
+    | { id: string; type: 'image'; media: number | null; caption: string; width?: number; align?: 'left' | 'center' | 'right' }
+    // Descriptions des images, par identifiant de média
+    | { id: string; type: 'gallery'; media: number[]; captions?: Record<string, string> }
     | { id: string; type: 'button'; label: string; url: string }
     | { id: string; type: 'contact_form' }
     | { id: string; type: 'video'; url: string; caption: string }
     | { id: string; type: 'file'; document: number | null; label: string }
-    | { id: string; type: 'columns'; columns: Block[][] };
+    | { id: string; type: 'columns'; columns: Block[][] }
+    | ModuleBlock;
+
+// Bloc fourni par un module : type "<module>.<bloc>", données propres au module
+export type ModuleBlock = { id: string; type: `${string}.${string}`; data: Record<string, unknown> };
 
 export type BlockType = Block['type'];
+
+export type CoreBlockType = Exclude<BlockType, ModuleBlock['type']>;
 
 export type PageSummary = {
     id: number;
@@ -41,12 +49,15 @@ export type PageDetail = PageSummary & {
     seo_title: string;
     seo_description: string;
     noindex: boolean;
+    // Code ajouté à la page publiée (administrateurs)
+    custom_css: string;
+    custom_js: string;
     created_at: string;
 }
 
 export type PageUpdate = Partial<Pick<
     PageDetail,
-    'title' | 'slug' | 'content' | 'seo_title' | 'seo_description' | 'noindex'
+    'title' | 'slug' | 'content' | 'seo_title' | 'seo_description' | 'noindex' | 'custom_css' | 'custom_js'
 >>
 
 export default class PageRepository

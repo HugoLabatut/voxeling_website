@@ -1,6 +1,8 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { BlockType } from '../core/repositories/PageRepository';
-import { BLOCK_ICONS, BLOCK_LABELS, BLOCK_TYPES } from '../core/blocks';
+import { BLOCK_TYPES, blockLabel } from '../core/blocks';
+import BlockTypeIcon from './BlockTypeIcon';
+import { useModules } from '../core/modulesContext';
 
 type PaletteItemProps = {
     type: BlockType;
@@ -12,7 +14,6 @@ function PaletteItem({ type, onAdd }: PaletteItemProps) {
         id: `palette-${type}`,
         data: { type },
     });
-    const Icon = BLOCK_ICONS[type];
 
     return(
         <button
@@ -21,11 +22,11 @@ function PaletteItem({ type, onAdd }: PaletteItemProps) {
             className={`palette-item${isDragging ? ' dragging' : ''}`}
             // Souris et tactile uniquement : au clavier, Entrée ajoute le bloc à la fin
             onPointerDown={(event) => listeners?.onPointerDown?.(event)}
-            aria-label={`Ajouter un bloc ${BLOCK_LABELS[type]}`}
+            aria-label={`Ajouter un bloc ${blockLabel(type)}`}
             onClick={() => onAdd(type)}
         >
-            <Icon size={20} aria-hidden="true" />
-            {BLOCK_LABELS[type]}
+            <BlockTypeIcon type={type} />
+            {blockLabel(type)}
         </button>
     );
 }
@@ -35,11 +36,15 @@ type BlockPaletteProps = {
 }
 
 export default function BlockPalette({ onAdd }: BlockPaletteProps) {
+    const { active } = useModules();
+    // Blocs des modules activés, après ceux de Gestionara
+    const moduleTypes = active.flatMap(({ front }) => (front.blocks ?? []).map((block) => `${front.name}.${block.name}` as BlockType));
+
     return(
         <div className="editor-sidebar-section">
             <h3>Blocs</h3>
             <div className="palette-list">
-                {BLOCK_TYPES.map((type) => <PaletteItem key={type} type={type} onAdd={onAdd} />)}
+                {[...BLOCK_TYPES, ...moduleTypes].map((type) => <PaletteItem key={type} type={type} onAdd={onAdd} />)}
             </div>
             <p className="palette-hint">Glissez un bloc dans la page, ou cliquez pour l'ajouter à la fin.</p>
         </div>

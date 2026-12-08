@@ -20,15 +20,18 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 from voxeling_main.urls import site_urlpatterns
+from voxeling_main.modules.urls import module_api_urlpatterns, module_site_urlpatterns
 
 urlpatterns = [
     # Avant le site : les pages du CMS captent toutes les autres adresses
     path('admin/', admin.site.urls),
+    *module_api_urlpatterns(),
     path('', include("voxeling_main.urls")),
 ]
 
-# Le site dans chaque langue : sans préfixe en français, /en/ pour l'anglais
-urlpatterns += i18n_patterns(*site_urlpatterns, prefix_default_language=False)
+# Le site dans chaque langue : sans préfixe en français, /en/ pour l'anglais.
+# Les pages publiques des modules passent avant celles du CMS.
+urlpatterns += i18n_patterns(*module_site_urlpatterns(), *site_urlpatterns, prefix_default_language=False)
 
 # Images de la médiathèque en développement (servies par nginx en production)
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

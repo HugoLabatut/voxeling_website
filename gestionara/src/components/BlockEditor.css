@@ -538,3 +538,162 @@ button.site-placeholder:focus-visible {
 .toolbar-range output {
     min-width: 3rem;
 }
+
+/* Texte enrichi */
+
+.site-rich-text {
+    min-height: 3rem;
+    cursor: text;
+}
+
+.site-rich-text:empty::before {
+    content: attr(data-placeholder);
+    color: color-mix(in srgb, var(--site-text) 35%, transparent);
+}
+
+.site-rich-text p,
+.site-rich-text ul,
+.site-rich-text ol {
+    margin: 0 0 0.75rem 0;
+}
+
+.site-rich-text > :last-child {
+    margin-bottom: 0;
+}
+
+.site-rich-text a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+fieldset:disabled .site-rich-text {
+    pointer-events: none;
+}
+
+.rich-text-toolbar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.rich-text-button {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--site-text) 25%, transparent);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--site-text);
+    cursor: pointer;
+}
+
+.rich-text-button:hover,
+.rich-text-button:focus-visible {
+    border-color: var(--site-ink);
+}
+
+.rich-text-button.active {
+    border-color: var(--site-ink);
+    background: var(--site-ink);
+    color: var(--site-on-ink);
+}
+
+/* Ancrage d'une image plus étroite que la page */
+
+.site-figure-center {
+    margin-inline: auto;
+    text-align: center;
+}
+
+.site-figure-right {
+    margin-left: auto;
+    text-align: right;
+}
+
+/* Galerie : une description sous chaque image */
+
+.site-gallery figure {
+    margin: 0;
+}
+
+.site-gallery figure .site-editable {
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    font-style: oblique;
+}
+
+/* Code personnalisé de la page (administrateurs) */
+
+.editor-custom-code summary {
+    cursor: pointer;
+}
+
+.editor-custom-code summary h3 {
+    display: inline;
+}
+
+.editor-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    tab-size: 4;
+}
+
+.editor-custom-code small {
+    display: block;
+    margin-top: 0.5rem;
+}
+
+/* Aperçu sur tablette et mobile */
+
+/* En colonne flex : sans cela, le canevas (container-type) n'était pas mis en page au premier affichage */
+.canvas-viewport {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.canvas-devices {
+    display: flex;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.canvas-device {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid #646464;
+    border-radius: 15px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.canvas-device small {
+    color: #646464;
+}
+
+.canvas-device.active {
+    border-color: #1371FF;
+    background: #1371FF;
+    color: #fff;
+}
+
+.canvas-device.active small {
+    color: inherit;
+}
+
+/* Sur un petit écran, le site a des marges plus étroites */
+.site-canvas-device {
+    /* Le canevas ne prend pas la largeur de son contenu (container-type) : sa largeur est fixée ici */
+    width: 100%;
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 1.25rem 0.75rem;
+    transition: max-width 0.2s ease;
+}

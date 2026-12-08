@@ -1,10 +1,13 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FileText, ImagePlus, PlayCircle, Trash } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FileText, ImagePlus, PlayCircle, Puzzle, Trash } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import type { Block, BlockType } from '../core/repositories/PageRepository';
+import type { Block, BlockType, ModuleBlock } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
-import { BLOCK_LABELS, COLUMN_BLOCK_TYPES, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, formatFileSize, newBlock, videoProvider } from '../core/blocks';
+import { COLUMN_BLOCK_TYPES, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, blockLabel, formatFileSize, newBlock, plainTextToHtml, videoProvider } from '../core/blocks';
 import { useEditor } from '../core/editorContext';
+import { moduleBlock } from '../core/modules';
+import { useModules } from '../core/modulesContext';
 import BlockOptions from './BlockOptions';
+import RichTextEditor from './RichTextEditor';
 
 type BlockViewProps = {
     block: Block;
@@ -73,9 +76,38 @@ function ResizableImage({ item, width, onResize }: ResizableImageProps) {
     );
 }
 
+type ModuleBlockViewProps = {
+    block: ModuleBlock;
+    onChange: (block: Block) => void;
+}
+
+// Bloc d'un module : son aperçu vient du module, s'il est activé
+function ModuleBlockView({ block, onChange }: ModuleBlockViewProps) {
+    const { active } = useModules();
+    const found = moduleBlock(block.type);
+    const enabled = found !== null && active.some(({ info }) => info.name === found.module);
+
+    if (!found || !enabled) {
+        return (
+            <div className="site-module-missing">
+                <Puzzle size={20} aria-hidden="true" />
+                <span>{blockLabel(block.type)} : le module est désactivé ou retiré. Ce bloc reste dans la page sans s'afficher sur le site.</span>
+            </div>
+        );
+    }
+
+    const { View } = found.block;
+    return <View data={block.data} onChange={(data) => onChange({ ...block, data })} />;
+}
+
 // Colonnes : chaque colonne a ses blocs, qu'on ajoute, déplace et supprime sur place
 function ColumnsView({ block, onChange }: ColumnsViewProps) {
     const { selectedId, select } = useEditor();
+    const { active } = useModules();
+    // Blocs des modules activés autorisés dans une colonne
+    const moduleTypes = active.flatMap(({ front }) =>
+        (front.blocks ?? []).filter((definition) => definition.inColumns).map((definition) => `${front.name}.${definition.name}` as BlockType)
+    );
 
     function setColumns(columns: Block[][]) {
         onChange({ ...block, columns });
@@ -130,7 +162,7 @@ function ColumnsView({ block, onChange }: ColumnsViewProps) {
                             <BlockView block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
                             {selectedId === child.id && (
                                 <div className="canvas-block-toolbar">
-                                    <span className="canvas-block-type">{BLOCK_LABELS[child.type]}</span>
+                                    <span className="canvas-block-type">{blockLabel(child.type)}</span>
                                     <BlockOptions block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
                                     <span className="toolbar-spacer" />
                                     <button type="button" className="btn-prim" aria-label="Monter le bloc" disabled={childIndex === 0} onClick={() => moveChild(columnIndex, childIndex, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
@@ -149,7 +181,7 @@ function ColumnsView({ block, onChange }: ColumnsViewProps) {
                         onChange={(event) => addChild(columnIndex, event.target.value as BlockType)}
                     >
                         <option value="">+ Ajouter un bloc</option>
-                        {COLUMN_BLOCK_TYPES.map((type) => <option key={type} value={type}>{BLOCK_LABELS[type]}</option>)}
+                        {[...COLUMN_BLOCK_TYPES, ...moduleTypes].map((type) => <option key={type} value={type}>{blockLabel(type)}</option>)}
                     </select>
                 </div>
             ))}
@@ -179,13 +211,11 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
             );
 
         case 'paragraph':
+            // Un texte brut d'avant la v0.9 passe en HTML à sa première modification
             return (
-                <textarea
-                    className="site-editable site-paragraph"
-                    aria-label="Texte"
-                    placeholder="Écrivez votre texte..."
-                    value={block.text}
-                    onChange={(event) => onChange({ ...block, text: event.target.value })}
+                <RichTextEditor
+                    html={block.format === 'html' ? block.text : plainTextToHtml(block.text)}
+                    onChange={(text) => onChange({ ...block, format: 'html', text })}
                 />
             );
 
@@ -193,7 +223,7 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
             const item = block.media !== null ? findMedia(block.media) : undefined;
             return (
                 <figure
-                    className={`site-figure${block.width ? ' site-figure-sized' : ''}`}
+                    className={`site-figure${block.width ? ' site-figure-sized' : ''}${block.align ? ` site-figure-${block.align}` : ''}`}
                     style={block.width ? { '--site-image-width': `${block.width}%` } as CSSProperties : undefined}
                 >
                     {item ? (
@@ -227,7 +257,20 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
                 </button>
             ) : (
                 <div className="site-gallery">
-                    {images.map((item) => <img key={item.id} src={item.url} alt={item.alt} />)}
+                    {images.map((item) => (
+                        <figure key={item.id}>
+                            <img src={item.url} alt={item.alt} />
+                            <input
+                                type="text"
+                                className="site-editable"
+                                aria-label={`Description de l'image ${item.alt || item.id}`}
+                                placeholder="Description (facultative)"
+                                maxLength={255}
+                                value={block.captions?.[item.id] ?? ''}
+                                onChange={(event) => onChange({ ...block, captions: { ...block.captions, [item.id]: event.target.value } })}
+                            />
+                        </figure>
+                    ))}
                 </div>
             );
         }
@@ -316,5 +359,8 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
                     <small>Le formulaire de contact du site s'affichera ici.</small>
                 </div>
             );
+
+        default:
+            return <ModuleBlockView block={block} onChange={onChange} />;
     }
 }

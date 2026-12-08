@@ -1,6 +1,6 @@
-# Voxeling — site et back-office Gestionara
+# Gestionara — site et back-office
 
-Site vitrine d'Entreprise Voxeling (Django) et Gestionara, son back-office (React + Vite servi par Django).
+Gestionara, édité par Voxeling : un site public (Django) et son back-office (React + Vite servi par Django). Chaque client a sa propre installation ; le site d'Entreprise Voxeling en est une parmi d'autres. Son nom, son identité légale, son logo et sa page d'accueil se règlent dans Gestionara.
 
 | Partie | Dossier | Technologies |
 | --- | --- | --- |
@@ -50,55 +50,20 @@ python manage.py test voxeling_main
 
 L'utilisateur PostgreSQL doit avoir le droit de créer une base (`ALTER USER <utilisateur> CREATEDB;`), car Django crée une base de test temporaire.
 
-## Déploiement (VPS OVH, nginx + gunicorn)
+## Déploiement
 
-En production, `DEBUG_STATE=false` : Django lit le build de Gestionara (`gestionara/dist/`) au lieu du serveur Vite.
+Installation d'un nouveau site, mise à jour, plusieurs sites sur un même serveur et sauvegardes : [`docs/installation.md`](docs/installation.md) (PDF : `python3 docs/build_pdf.py docs/installation.md`). Les changements de chaque version, et ce qu'il faut faire avant de mettre à jour : [`CHANGELOG.md`](CHANGELOG.md).
+
+En résumé :
 
 ```bash
-cd <dossier du projet>
-git pull
-source venv/bin/activate
-pip install -r requirements.txt
-
-cd gestionara
-pnpm install --frozen-lockfile
-pnpm build
-cd ..
-
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py check --deploy
-sudo systemctl restart <service gunicorn>
+python3 deploy/new_site.py --domain exemple.fr                # .env avec ses clés, configurations systemd, nginx et cron
+python manage.py gestionara install --site-name "Exemple"     # base, rôles, administrateur, fichiers statiques
+python manage.py gestionara doctor                            # vérification
+deploy/update.sh                                              # mise à jour
 ```
 
-`collectstatic` copie le site et le build de Gestionara dans `/var/www/voxeling-static`, servi par nginx sous `/static/`.
-
-### Configuration nginx attendue
-
-Le site doit être servi en HTTPS, et nginx doit transmettre le protocole d'origine à Django :
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8000;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Real-IP $remote_addr;
-}
-
-location /static/ {
-    alias /var/www/voxeling-static/;
-}
-
-# Images de la médiathèque (MEDIA_ROOT=/var/www/voxeling-media dans le .env)
-location /media/ {
-    alias /var/www/voxeling-media/;
-}
-
-# Envoi d'images (5 Mo) et de documents PDF (10 Mo) depuis Gestionara
-client_max_body_size 11m;
-```
-
-Sans `X-Forwarded-Proto`, les liens envoyés par e-mail (définition du mot de passe) sont en `http://` et la connexion au back-office échoue (cookies `Secure`).
+En production, `DEBUG_STATE=false` : Django lit le build de Gestionara (`gestionara/dist/`) au lieu du serveur Vite, et nginx doit transmettre `X-Forwarded-Proto` et `X-Real-IP` (modèle : `deploy/templates/nginx.conf`). Sans `X-Forwarded-Proto`, les liens envoyés par e-mail sont en `http://` et la connexion au back-office échoue (cookies `Secure`).
 
 ## Rôles du CMS
 
@@ -140,6 +105,46 @@ python manage.py compilemessages -l en -i venv
 
 Le fichier compilé `django.mo` est versionné : rien à compiler au déploiement.
 
+## Modules
+
+Un module ajoute une fonction à Gestionara (écrans, blocs de l'éditeur, pages publiques, tâches). Guide complet : [`docs/modules.md`](docs/modules.md) (et sa version PDF, régénérée par `python3 docs/build_pdf.py`).
+
+Un module est un dossier `modules/<nom>/`, installé en l'ajoutant à `GESTIONARA_MODULES` dans le `.env` (noms séparés par des virgules), puis :
+
+```bash
+cd gestionara && pnpm build && cd ..
+python manage.py migrate
+sudo systemctl restart <service gunicorn>
+```
+
+Il s'active ensuite dans Gestionara, écran « Modules » (administrateurs). Les tâches des modules tournent avec cette ligne de cron :
+
+```text
+*/5 * * * * cd /chemin/du/projet && venv/bin/python manage.py modules run-tasks
+```
+
+Tests avec un module installé : `GESTIONARA_MODULES=exemple python manage.py test voxeling_main modules`.
+
+## Facturation électronique
+
+Gestionara prépare les factures et une plateforme agréée (Qonto en 0.8) les émet et les transmet. Guide complet : [`docs/facturation.md`](docs/facturation.md) (PDF : `python3 docs/build_pdf.py docs/facturation.md`).
+
+Sur chaque site : `GESTIONARA_ENCRYPTION_KEY` (générée une fois avec `python manage.py invoicing generate-key`, à sauvegarder), `QONTO_CLIENT_ID` et `QONTO_CLIENT_SECRET` (application OAuth de Voxeling), puis ce cron :
+
+```text
+*/15 * * * * cd /chemin/du/projet && venv/bin/python manage.py invoicing sync
+```
+
+Un administrateur connecte ensuite Qonto dans Gestionara, Facturation, « Paramètres ».
+
 ## Variables d'environnement
 
-Voir `.env.example`. Toutes sont obligatoires sauf `DEBUG_STATE` (faux par défaut), `CONTACT_EMAIL` et les réglages `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `SMTP_TIMEOUT`.
+Voir `.env.example`. Toutes sont obligatoires sauf `DEBUG_STATE` (faux par défaut), `CONTACT_EMAIL`, `GESTIONARA_MODULES`, les variables de facturation (`GESTIONARA_ENCRYPTION_KEY`, `QONTO_*`), les réglages `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `SMTP_TIMEOUT`, et ceux qui ont une valeur par défaut :
+
+| Variable | Par défaut |
+| --- | --- |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` : en production, les domaines du site |
+| `STATIC_ROOT` | `staticfiles/` dans le projet |
+| `MEDIA_ROOT` | `media/` dans le projet |
+| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS` | `false`, `0` |
+| `GESTIONARA_SITE` | vide : nom court du site, pour `deploy/update.sh` |

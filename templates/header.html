@@ -1,12 +1,10 @@
-{% load static i18n %}
+{% load i18n %}
 {% block header %}
 <nav class="navbar header navbar-expand-lg header-{{ site_style.header_shape }}{% if site_style.header_sticky %} sticky-top{% endif %}" data-bs-theme="{{ site_style.ink_theme }}">
     <div class="container-fluid">
         <a class="navbar-brand" href="{% url 'index' %}">
             {% if site_style.logo %}
                 <img class="site-logo" src="{{ site_style.logo.file.url }}" alt="" />
-            {% else %}
-                <img class="site-logo" width="50" src="{% static 'voxeling_main/images/etr_vxl_logo_blue.svg' %}" alt="" />
             {% endif %}
             <b>{{ site_style.site_name }}</b>
         </a>

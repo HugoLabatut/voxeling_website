@@ -5,17 +5,17 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         
-        <title>{% block title %}Entreprise Voxeling{% endblock %}</title>
+        <title>{% block title %}{{ site_style.site_name }}{% endblock %}</title>
         <meta name="description"
-          content="{% block meta_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}">
+          content="{% block meta_description %}{{ site_identity.description|default:site_style.site_name }}{% endblock %}">
         <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
 
         <meta property="og:locale" content="{% if current_language == 'en' %}en_GB{% else %}fr_FR{% endif %}">
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="{{ site_style.site_name }}">
-        <meta property="og:title" content="{% block og_title %}Entreprise Voxeling{% endblock %}">
+        <meta property="og:title" content="{% block og_title %}{{ site_style.site_name }}{% endblock %}">
         <meta property="og:description"
-          content="{% block og_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}">
+          content="{% block og_description %}{{ site_identity.description|default:site_style.site_name }}{% endblock %}">
 
         {# Versions de la même page dans les autres langues #}
         {% for link in language_links %}{% if link.exact %}
@@ -32,8 +32,10 @@
         <link rel="stylesheet" href="{% versioned_static 'voxeling_main/style.css' %}">
         {# Style choisi dans Gestionara : couleurs vérifiées (#RRGGBB) et polices d'une liste fermée #}
         <style>{{ site_style.css|safe }}</style>
+        {% for stylesheet in module_stylesheets %}<link rel="stylesheet" href="{% versioned_static stylesheet %}">{% endfor %}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="icon" type="image/png" href="{% static 'voxeling_main/images/favicon.png' %}">
+        {% with favicon=site_style.favicon_url %}{% if favicon %}<link rel="icon" href="{{ favicon }}">{% endif %}{% endwith %}
+        {% block extra_head %}{% endblock %}
     </head>
     <body>
         {% block header %}{% include 'header.html' %}{% endblock %}
@@ -44,5 +46,6 @@
         {% block footer %}{% include 'footer.html' %}{% endblock %}
         <script src="{% versioned_static 'voxeling_main/cms.js' %}" defer></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+        {% block extra_scripts %}{% endblock %}
     </body>
 </html>

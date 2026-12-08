@@ -11,3 +11,9 @@ __pycache__/
 
 # Fichiers envoyés depuis Gestionara
 /media/
+
+# Fichiers statiques collectés (STATIC_ROOT par défaut)
+/staticfiles/
+
+# Configurations générées par deploy/new_site.py (propres à chaque serveur)
+/deploy/build/

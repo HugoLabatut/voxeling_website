@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from django.conf import settings
@@ -112,8 +113,16 @@ class SiteStyle(models.Model):
 
     FONT_CHOICES = [(key, font[0]) for key, font in SITE_FONTS.items()]
 
-    site_name = models.CharField(max_length=60, default="Voxeling")
+    site_name = models.CharField(max_length=60, default="Mon site")
     logo = models.ForeignKey(
+        "Media",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+"
+    )
+    # Icône de l'onglet du navigateur ; sans elle, le logo
+    favicon = models.ForeignKey(
         "Media",
         null=True,
         blank=True,
@@ -137,7 +146,7 @@ class SiteStyle(models.Model):
     header_sticky = models.BooleanField(default=False)
     footer_color = models.CharField(max_length=7, default="#212529", validators=[HEX_COLOR])
     footer_shape = models.CharField(max_length=10, choices=BarShape.choices, default=BarShape.ROUNDED)
-    footer_text = models.CharField(max_length=200, default="© 2026 Hugo LABATUT (EI)", blank=True)
+    footer_text = models.CharField(max_length=200, default="", blank=True)
     facebook_url = models.URLField(blank=True)
     instagram_url = models.URLField(blank=True)
     linkedin_url = models.URLField(blank=True)
@@ -204,6 +213,67 @@ class SiteStyle(models.Model):
 
     def css(self):
         return ":root{" + "".join(f"{name}:{value};" for name, value in self.css_variables().items()) + "}"
+
+    def favicon_url(self):
+        icon = self.favicon or self.logo
+        return icon.file.url if icon else ""
+
+# Identité de l'éditeur du site : mentions légales, confidentialité, balises meta (une seule ligne)
+
+class SiteIdentity(models.Model):
+    company_name = models.CharField(max_length=200, blank=True)
+    legal_form = models.CharField(max_length=60, blank=True)
+    address = models.CharField(max_length=300, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    siren = models.CharField(max_length=14, blank=True)
+    # Immatriculation (RCS, RM...) et capital, pour une société
+    registration = models.CharField(max_length=200, blank=True)
+    naf_code = models.CharField(max_length=10, blank=True)
+    vat_number = models.CharField(max_length=20, blank=True)
+    # Franchise en base de TVA : mention « TVA non applicable, art. 293 B du CGI »
+    vat_exempt = models.BooleanField(default=False)
+    publisher = models.CharField(max_length=120, blank=True)
+
+    host_name = models.CharField(max_length=120, blank=True)
+    host_address = models.CharField(max_length=300, blank=True)
+    host_phone = models.CharField(max_length=120, blank=True)
+    host_url = models.URLField(blank=True)
+
+    # Description courte du site, pour les moteurs de recherche et les partages
+    description = models.CharField(max_length=300, blank=True)
+    # Page du CMS affichée à l'accueil ; sans elle, un accueil simple
+    home_page = models.ForeignKey(
+        "Page",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "identité du site"
+
+    def __str__(self):
+        return "Identité du site"
+
+    @classmethod
+    def load(cls):
+        identity, _ = cls.objects.get_or_create(pk=1)
+        return identity
+
+    def missing_legal_fields(self):
+        # Mentions obligatoires (loi pour la confiance dans l'économie numérique, art. 6)
+        required = {
+            "company_name": "nom ou raison sociale",
+            "address": "adresse",
+            "email": "e-mail",
+            "publisher": "directeur de la publication",
+            "host_name": "hébergeur",
+            "host_address": "adresse de l'hébergeur",
+            "host_phone": "téléphone de l'hébergeur",
+        }
+        return [label for field, label in required.items() if not getattr(self, field).strip()]
 
 class Media(models.Model):
     file = models.ImageField(
@@ -292,6 +362,9 @@ class Page(models.Model):
     seo_title = models.CharField(max_length=255, blank=True)
     seo_description = models.CharField(max_length=300, blank=True)
     noindex = models.BooleanField(default=False)
+    # Code ajouté à la page publiée ; seuls les administrateurs le modifient
+    custom_css = models.TextField(blank=True)
+    custom_js = models.TextField(blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -422,3 +495,221 @@ class DailyStat(models.Model):
 
     def __str__(self):
         return f"Statistiques du {self.day}"
+
+# Modules : leur code est dans modules/<nom>/, leur état ici
+
+class InstalledModule(models.Model):
+    name = models.CharField(max_length=40, unique=True)
+    version = models.CharField(max_length=20)
+    # Un module installé reste invisible tant qu'un administrateur ne l'a pas activé
+    enabled = models.BooleanField(default=False)
+    installed_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "module installé"
+        verbose_name_plural = "modules installés"
+
+    def __str__(self):
+        return self.name
+
+class ModuleTaskRun(models.Model):
+    module = models.CharField(max_length=40)
+    task = models.CharField(max_length=60)
+    last_run = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["module", "task"], name="unique_module_task")]
+
+    def __str__(self):
+        return f"{self.module}.{self.task}"
+
+# Facturation électronique : Gestionara prépare les factures, une plateforme agréée (PA) les émet
+
+VAT_RATES = ("0", "2.1", "5.5", "10", "20")
+
+class InvoicingSettings(models.Model):
+    # Plateforme agréée qui émet les factures (voir invoicing/connectors)
+    connector = models.CharField(max_length=20, blank=True)
+    # Compte qui reçoit les paiements, imprimé sur les factures (saisi par un administrateur)
+    iban = models.CharField(max_length=34, blank=True)
+    # Franchise en base de TVA (art. 293 B du CGI) : factures sans TVA, avec la mention légale
+    vat_exempt = models.BooleanField(default=False)
+    default_due_days = models.PositiveSmallIntegerField(default=30)
+    terms = models.TextField(
+        max_length=525,
+        blank=True,
+        default="Pénalités de retard : trois fois le taux d'intérêt légal. "
+                "Indemnité forfaitaire pour frais de recouvrement : 40 €. Pas d'escompte pour paiement anticipé."
+    )
+
+    class Meta:
+        verbose_name = "paramètres de facturation"
+
+    def __str__(self):
+        return "Paramètres de facturation"
+
+    @classmethod
+    def load(cls):
+        invoicing_settings, _ = cls.objects.get_or_create(pk=1)
+        return invoicing_settings
+
+class PlatformConnection(models.Model):
+    connector = models.CharField(max_length=20, unique=True)
+    # Jetons chiffrés avec GESTIONARA_ENCRYPTION_KEY : jamais lisibles en clair dans la base
+    access_token = models.TextField()
+    refresh_token = models.TextField(blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    account_name = models.CharField(max_length=255, blank=True)
+    # Données utiles de la plateforme, sans secret
+    account_data = models.JSONField(default=dict, blank=True)
+    connected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    connected_at = models.DateTimeField(auto_now_add=True)
+    last_error = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.connector
+
+siren_validator = RegexValidator(r"^(\d{9}|\d{14})$", "Le SIREN compte 9 chiffres (14 pour un SIRET).")
+vat_number_validator = RegexValidator(r"^[A-Z]{2}[0-9A-Z]{2,13}$", "Numéro de TVA invalide (exemple : FR12345678901).")
+
+class InvoiceCustomer(models.Model):
+    class Kind(models.TextChoices):
+        COMPANY = "company", "Entreprise"
+        INDIVIDUAL = "individual", "Particulier"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.COMPANY)
+    name = models.CharField(max_length=250, blank=True)
+    first_name = models.CharField(max_length=60, blank=True)
+    last_name = models.CharField(max_length=60, blank=True)
+    email = models.EmailField(blank=True)
+    siren = models.CharField(max_length=14, blank=True, validators=[siren_validator])
+    vat_number = models.CharField(max_length=20, blank=True, validators=[vat_number_validator])
+    street_address = models.CharField(max_length=250)
+    zip_code = models.CharField(max_length=20)
+    city = models.CharField(max_length=50)
+    country_code = models.CharField(max_length=2, default="FR")
+    # Identifiant du client sur chaque plateforme : {"qonto": "uuid"}
+    remote_ids = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "last_name", "first_name"]
+        verbose_name = "client facturé"
+        verbose_name_plural = "clients facturés"
+
+    def __str__(self):
+        return self.display_name
+
+    @property
+    def display_name(self):
+        if self.kind == self.Kind.COMPANY:
+            return self.name
+        return f"{self.first_name} {self.last_name}".strip()
+
+class Invoice(models.Model):
+    class Kind(models.TextChoices):
+        INVOICE = "invoice", "Facture"
+        CREDIT_NOTE = "credit_note", "Avoir"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Brouillon"
+        ISSUED = "issued", "Émise"
+        PAID = "paid", "Payée"
+        CANCELED = "canceled", "Annulée"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.INVOICE)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    # Une facture émise ne se supprime pas : elle est archivée 10 ans (art. L123-22 du Code de commerce)
+    customer = models.ForeignKey(InvoiceCustomer, on_delete=models.PROTECT, related_name="invoices")
+    credited_invoice = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="credit_notes")
+    reason = models.CharField(max_length=500, blank=True)
+    issue_date = models.DateField(null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    # Numéro attribué par la plateforme à l'émission
+    number = models.CharField(max_length=40, blank=True)
+    connector = models.CharField(max_length=20, blank=True)
+    remote_id = models.CharField(max_length=64, blank=True)
+    attachment_id = models.CharField(max_length=64, blank=True)
+    public_url = models.URLField(max_length=500, blank=True)
+    # Envoyée sur le réseau de facturation électronique (sinon : facture émise sans transmission, par exemple à un particulier)
+    einvoice_sent = models.BooleanField(default=False)
+    # Cycle de vie renvoyé par la plateforme : [{"code": 200, "date": "...", "reason": "..."}]
+    lifecycle = models.JSONField(default=list, blank=True)
+    sync_error = models.TextField(blank=True)
+    synced_at = models.DateTimeField(null=True, blank=True)
+    # Facture créée par un module (réservation, vente...) : le module la retrouve avec source_ref
+    source_module = models.CharField(max_length=40, blank=True)
+    source_ref = models.CharField(max_length=100, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    issued_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "facture"
+        permissions = [("manage_invoices", "Gérer les factures")]
+
+    def __str__(self):
+        return self.number or f"{self.get_kind_display()} n° provisoire {self.pk}"
+
+    def totals(self):
+        total_ht = sum((line.total_ht() for line in self.lines.all()), Decimal("0"))
+        total_vat = sum((line.total_vat() for line in self.lines.all()), Decimal("0"))
+        return {"total_ht": total_ht, "total_vat": total_vat, "total_ttc": total_ht + total_vat}
+
+    @property
+    def last_event_code(self):
+        return self.lifecycle[-1]["code"] if self.lifecycle else None
+
+class InvoiceLine(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField(default=0)
+    title = models.CharField(max_length=40)
+    description = models.CharField(max_length=300, blank=True)
+    # Négative dans un avoir
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit = models.CharField(max_length=20, blank=True)
+    # Prix unitaire hors taxes
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    vat_rate = models.DecimalField(max_digits=4, decimal_places=1, choices=[(Decimal(rate), f"{rate} %") for rate in VAT_RATES])
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.title
+
+    def total_ht(self):
+        return (self.quantity * self.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    def total_vat(self):
+        return (self.total_ht() * self.vat_rate / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+class ReceivedInvoice(models.Model):
+    connector = models.CharField(max_length=20)
+    remote_id = models.CharField(max_length=64)
+    supplier_name = models.CharField(max_length=255, blank=True)
+    supplier_vat_number = models.CharField(max_length=20, blank=True)
+    number = models.CharField(max_length=100, blank=True)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, default="EUR")
+    issue_date = models.DateField(null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=30, blank=True)
+    is_einvoice = models.BooleanField(default=False)
+    attachment_id = models.CharField(max_length=64, blank=True)
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-issue_date", "-pk"]
+        verbose_name = "facture reçue"
+        verbose_name_plural = "factures reçues"
+        constraints = [models.UniqueConstraint(fields=["connector", "remote_id"], name="unique_received_invoice")]
+
+    def __str__(self):
+        return f"{self.supplier_name} {self.number}".strip()

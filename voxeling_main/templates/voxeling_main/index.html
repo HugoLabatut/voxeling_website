@@ -1,28 +1,16 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Entreprise Voxeling - {% translate "Accueil" %}{% endblock %}
-{% block meta_description %}{% translate "Créateur d'environnement numérique" %}{% endblock %}
-{% block og_title %}Entreprise Voxeling - {% translate "Accueil" %}{% endblock %}
-{% block og_description %}{% translate "Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique" %}{% endblock %}
+{% block title %}{{ site_style.site_name }} - {% translate "Accueil" %}{% endblock %}
 
-{% load static %}
+{# Accueil par défaut : une page du CMS peut le remplacer (Gestionara, « Identité du site ») #}
 {% block maincontent %}
     <div class="d-flex align-items-center gap-3 apparition">
-        <img width="200" src="{% static 'voxeling_main/images/etr_vxl_logo_blue.svg' %}" /><h1 class="mb-0">Voxeling</h1>
+        {% if site_style.logo %}<img width="120" src="{{ site_style.logo.file.url }}" alt="" />{% endif %}
+        <h1 class="mb-0">{{ site_style.site_name }}</h1>
     </div>
-    <p class="apparition">
-        {% translate "À l'heure de l'IA, remettons l'humain au centre des choses." %}<br />
-        {% translate "Un besoin spécifique pour votre présence en ligne ? Une vitrine sur le web pour vos clients ?" %}<br />
-        {% translate "Voxeling est là. Commençons par faire connaissance." %}<br />
-    </p>
-    <hr>
-    <p class="apparition">
-        {% translate "Ici apparaîtra prochainement les travaux entrepris par Voxeling. Pourquoi pas votre projet ?" %}
-    </p>
-    <a href="{% url 'contact' %}" class="apparition btn btn-primary col-md-4">{% translate "Contactons-nous" %}</a>
-    <hr>
-    <p class="apparition">
-        {% translate "Site créé et géré par Hugo LABATUT." %} <a href="https://hugolabatut.fr">Portfolio</a>
-    </p>
+    {% if site_identity.description %}
+    <p class="apparition">{{ site_identity.description }}</p>
+    {% endif %}
+    <a href="{% url 'contact' %}" class="apparition btn btn-primary col-md-4">{% translate "Nous contacter" %}</a>
 {% endblock %}

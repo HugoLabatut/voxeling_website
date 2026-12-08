@@ -2,7 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, GripVertical, Trash } from 'lucide-react';
 import type { Block } from '../core/repositories/PageRepository';
-import { BLOCK_LABELS } from '../core/blocks';
+import { blockLabel } from '../core/blocks';
 import BlockView from './BlockView';
 import BlockOptions from './BlockOptions';
 
@@ -43,7 +43,7 @@ export default function SortableBlock({
                 ref={setNodeRef}
                 style={style}
                 className={`canvas-block${selected ? ' selected' : ''}${isDragging ? ' dragging' : ''}`}
-                aria-label={`Bloc ${index + 1} sur ${count} : ${BLOCK_LABELS[block.type]}`}
+                aria-label={`Bloc ${index + 1} sur ${count} : ${blockLabel(block.type)}`}
                 onFocusCapture={onSelect}
                 onClick={onSelect}
             >
@@ -51,7 +51,7 @@ export default function SortableBlock({
                     type="button"
                     ref={setActivatorNodeRef}
                     className="canvas-block-handle"
-                    aria-label={`Déplacer le bloc ${BLOCK_LABELS[block.type]}`}
+                    aria-label={`Déplacer le bloc ${blockLabel(block.type)}`}
                     {...attributes}
                     {...listeners}
                 >
@@ -62,7 +62,7 @@ export default function SortableBlock({
 
                 {selected && (
                     <div className="canvas-block-toolbar">
-                        <span className="canvas-block-type">{BLOCK_LABELS[block.type]}</span>
+                        <span className="canvas-block-type">{blockLabel(block.type)}</span>
 
                         <BlockOptions block={block} onChange={onChange} />
 

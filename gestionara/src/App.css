@@ -398,3 +398,51 @@ td a.btn-prim {
     max-width: 40rem;
     margin-bottom: 1.5rem;
 }
+
+/* Modules */
+
+.module-card {
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 2px solid black;
+    border-radius: 10px;
+}
+
+.module-card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+
+.module-card-header h3 {
+    margin: 0;
+}
+
+.module-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    font-weight: bold;
+}
+
+.module-permissions caption {
+    text-align: left;
+    padding-bottom: 0.5rem;
+}
+
+.module-permissions th[scope="row"] {
+    text-align: left;
+    font-weight: normal;
+}
+
+.site-module-missing {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 2px dashed currentColor;
+    border-radius: var(--site-radius);
+    opacity: 0.7;
+}

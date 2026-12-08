@@ -1,15 +1,12 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Entreprise Voxeling - {% translate "Opération réussie" %}{% endblock %}
-{% block og_description %}{% translate "Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique" %}{% endblock %}
+{% block title %}{{ site_style.site_name }} - {% translate "Opération réussie" %}{% endblock %}
 
 {% block maincontent %}
     <h1>{% translate "Message envoyé !" %}</h1>
     <p>
-        {% translate "Votre message a été envoyé. Vous recevrez un retour d'ici peu de temps. Merci pour votre confiance et votre patience !" %} <br />
-        <br />
-        HLt.
+        {% translate "Votre message a été envoyé. Vous recevrez un retour d'ici peu de temps. Merci pour votre confiance et votre patience !" %}
     </p>
     <a href="{% url 'index' %}" class="btn btn-primary col-md-4">{% translate "Retour à la page d'accueil" %}</a>
 {% endblock %}

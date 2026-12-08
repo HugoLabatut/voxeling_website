@@ -1,7 +1,15 @@
-import { FileText, ImagePlus } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, FileText, ImagePlus } from 'lucide-react';
 import type { Block } from '../core/repositories/PageRepository';
 import { useEditor } from '../core/editorContext';
-import { IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH } from '../core/blocks';
+import { IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, isModuleBlock, type ImageAlign } from '../core/blocks';
+import { moduleBlock } from '../core/modules';
+import { RichTextToolbar } from './RichTextEditor';
+
+const IMAGE_ALIGNS: { align: ImageAlign; label: string; icon: typeof AlignLeft }[] = [
+    { align: 'left', label: 'Ancrer à gauche', icon: AlignLeft },
+    { align: 'center', label: 'Centrer', icon: AlignCenter },
+    { align: 'right', label: 'Ancrer à droite', icon: AlignRight },
+];
 
 type BlockOptionsProps = {
     block: Block;
@@ -29,6 +37,9 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
     }
 
     switch (block.type) {
+        case 'paragraph':
+            return <RichTextToolbar />;
+
         case 'heading':
             return (
                 <select aria-label="Niveau du titre" value={block.level} onChange={(event) => onChange({ ...block, level: Number(event.target.value) === 3 ? 3 : 2 })}>
@@ -61,6 +72,24 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
                         />
                         <output>{block.width ?? IMAGE_MAX_WIDTH} %</output>
                     </label>
+                    <span className="rich-text-toolbar" role="group" aria-label="Ancrage de l'image">
+                        {IMAGE_ALIGNS.map(({ align, label, icon: Icon }) => {
+                            const active = (block.align ?? 'left') === align;
+                            return (
+                                <button
+                                    key={align}
+                                    type="button"
+                                    className={`rich-text-button${active ? ' active' : ''}`}
+                                    aria-label={label}
+                                    aria-pressed={active}
+                                    title={label}
+                                    onClick={() => onChange({ ...block, align: align === 'left' ? undefined : align })}
+                                >
+                                    <Icon size={16} aria-hidden="true" />
+                                </button>
+                            );
+                        })}
+                    </span>
                 </>
             );
 
@@ -86,7 +115,13 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
                 </select>
             );
 
-        default:
-            return null;
+        default: {
+            // Bloc d'un module : ses réglages viennent du module
+            if (!isModuleBlock(block)) {
+                return null;
+            }
+            const Options = moduleBlock(block.type)?.block.Options;
+            return Options ? <Options data={block.data} onChange={(data) => onChange({ ...block, data })} /> : null;
+        }
     }
 }

@@ -3,16 +3,20 @@
 {% if block.type == "heading" %}
     {% if block.level == 3 %}<h3>{{ block.text }}</h3>{% else %}<h2>{{ block.text }}</h2>{% endif %}
 {% elif block.type == "paragraph" %}
-    <p>{{ block.text|linebreaksbr }}</p>
+    {# Texte enrichi : HTML réduit à une liste fermée de balises (voxeling_main/rich_text.py) #}
+    {% if block.format == "html" %}<div class="cms-text">{{ block.html|safe }}</div>{% else %}<p>{{ block.text|linebreaksbr }}</p>{% endif %}
 {% elif block.type == "image" %}
-    <figure class="cms-figure{% if block.width %} cms-figure-sized{% endif %}"{% if block.width %} style="--cms-image-width: {{ block.width }}%"{% endif %}>
+    <figure class="cms-figure{% if block.width %} cms-figure-sized{% endif %}{% if block.align %} cms-figure-{{ block.align }}{% endif %}"{% if block.width %} style="--cms-image-width: {{ block.width }}%"{% endif %}>
         <img src="{{ block.media.file.url }}" alt="{{ block.media.alt }}" width="{{ block.media.width }}" height="{{ block.media.height }}" loading="lazy">
         {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
     </figure>
 {% elif block.type == "gallery" %}
     <div class="cms-gallery">
-        {% for image in block.media %}
-            <img src="{{ image.file.url }}" alt="{{ image.alt }}" width="{{ image.width }}" height="{{ image.height }}" loading="lazy">
+        {% for item in block.items %}
+            <figure>
+                <img src="{{ item.image.file.url }}" alt="{{ item.image.alt }}" width="{{ item.image.width }}" height="{{ item.image.height }}" loading="lazy">
+                {% if item.caption %}<figcaption>{{ item.caption }}</figcaption>{% endif %}
+            </figure>
         {% endfor %}
     </div>
 {% elif block.type == "button" %}
@@ -39,6 +43,11 @@
             <small>PDF · {{ block.document.size|filesizeformat }}</small>
         </span>
     </a>
+{% elif block.module_template %}
+    {# Bloc d'un module : son propre gabarit, qui reçoit block.data #}
+    <div class="cms-module-block cms-module-{{ block.module }}">
+        {% include block.module_template %}
+    </div>
 {% elif block.type == "columns" %}
     <div class="cms-columns" style="--cms-columns: {{ block.count }}">
         {% for column in block.columns %}
