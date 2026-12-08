@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FileText, ImagePlus, PlayCircle, Puzzle, Trash } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, FileText, ImagePlus, PlayCircle, Puzzle, Trash } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { Block, BlockType, ModuleBlock } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
@@ -72,6 +72,59 @@ function ResizableImage({ item, width, onResize }: ResizableImageProps) {
                 onPointerCancel={() => setResizing(false)}
             />
             {resizing && <span className="site-image-size">{width ?? IMAGE_MAX_WIDTH} %</span>}
+        </div>
+    );
+}
+
+type CarouselViewProps = {
+    block: Extract<Block, { type: 'gallery' }>;
+    images: MediaItem[];
+    onChange: (block: Block) => void;
+}
+
+// Galerie en carrousel : une image à la fois, avec sa description ; le défilement automatique n'a lieu que sur le site
+function CarouselView({ block, images, onChange }: CarouselViewProps) {
+    const [index, setIndex] = useState(0);
+    const current = Math.min(index, images.length - 1);
+    const item = images[current];
+
+    function go(offset: number) {
+        setIndex((current + offset + images.length) % images.length);
+    }
+
+    return (
+        <div className="site-carousel" role="group" aria-roledescription="carrousel" aria-label="Aperçu du carrousel">
+            <div className="site-carousel-frame">
+                <img src={item.url} alt={item.alt} />
+                {images.length > 1 && (
+                    <>
+                        <button type="button" className="site-carousel-control previous" aria-label="Image précédente" onClick={() => go(-1)}><ChevronLeft size={28} aria-hidden="true" /></button>
+                        <button type="button" className="site-carousel-control next" aria-label="Image suivante" onClick={() => go(1)}><ChevronRight size={28} aria-hidden="true" /></button>
+                        <div className="site-carousel-dots">
+                            {images.map((image, dot) => (
+                                <button
+                                    key={image.id}
+                                    type="button"
+                                    className={dot === current ? 'active' : ''}
+                                    aria-label={`Image ${dot + 1} sur ${images.length}`}
+                                    aria-current={dot === current}
+                                    onClick={() => setIndex(dot)}
+                                />
+                            ))}
+                        </div>
+                    </>
+                )}
+            </div>
+            <input
+                type="text"
+                className="site-editable"
+                aria-label={`Description de l'image ${current + 1}`}
+                placeholder={`Description de l'image ${current + 1} (facultative)`}
+                maxLength={255}
+                value={block.captions?.[item.id] ?? ''}
+                onChange={(event) => onChange({ ...block, captions: { ...block.captions, [item.id]: event.target.value } })}
+            />
+            {block.autoplay && <small className="site-carousel-hint">Sur le site, les images défilent toutes les {block.interval} s.</small>}
         </div>
     );
 }
@@ -255,6 +308,8 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
                     <ImagePlus size={32} aria-hidden="true" />
                     Choisir les images de la galerie
                 </button>
+            ) : block.layout === 'carousel' ? (
+                <CarouselView block={block} images={images} onChange={onChange} />
             ) : (
                 <div className="site-gallery">
                     {images.map((item) => (

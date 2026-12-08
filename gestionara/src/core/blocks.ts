@@ -60,6 +60,11 @@ export const IMAGE_MAX_WIDTH = 100;
 
 export type ImageAlign = 'left' | 'center' | 'right';
 
+// Carrousel : durée d'affichage d'une image, en secondes (mêmes bornes que le serveur)
+export const CAROUSEL_MIN_INTERVAL = 2;
+export const CAROUSEL_MAX_INTERVAL = 15;
+export const CAROUSEL_DEFAULT_INTERVAL = 5;
+
 export function newBlock(type: BlockType): Block {
     const id = crypto.randomUUID();
     if (isModuleBlockType(type)) {

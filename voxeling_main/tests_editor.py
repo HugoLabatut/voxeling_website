@@ -89,6 +89,33 @@ class BlockOptionsTests(CmsTestCase):
         with self.assertRaises(BlockError):
             clean_blocks([{"id": "a", "type": "gallery", "media": [self.media.pk], "captions": {str(self.media.pk): "x" * 256}}])
 
+    def test_gallery_carousel_options(self):
+        media = [self.media.pk, self.other.pk]
+        cleaned = clean_blocks([{"id": "a", "type": "gallery", "media": media, "layout": "carousel", "autoplay": True, "interval": 8}])
+        self.assertEqual(cleaned[0], {"id": "a", "type": "gallery", "media": media, "layout": "carousel", "autoplay": True, "interval": 8})
+        # En grille, les réglages du carrousel ne sont pas gardés
+        cleaned = clean_blocks([{"id": "a", "type": "gallery", "media": media, "layout": "grid", "autoplay": True}])
+        self.assertEqual(cleaned[0], {"id": "a", "type": "gallery", "media": media})
+        for bad in ({"layout": "mosaique"}, {"layout": "carousel", "interval": 1}, {"layout": "carousel", "interval": 16}, {"layout": "carousel", "autoplay": "oui"}):
+            with self.assertRaises(BlockError, msg=bad):
+                clean_blocks([{"id": "a", "type": "gallery", "media": media, **bad}])
+
+    def test_public_carousel(self):
+        translation.activate("fr")
+        self.addCleanup(translation.deactivate)
+        self.create_page(status=Page.Status.PUBLISHED, content=[
+            {"id": "1b2-c\"><x", "type": "gallery", "media": [self.media.pk, self.other.pk], "captions": {str(self.other.pk): "Le jardin"}, "layout": "carousel", "autoplay": True, "interval": 4},
+            {"id": "b", "type": "gallery", "media": [self.media.pk], "layout": "carousel", "autoplay": False, "interval": 5},
+        ])
+        response = self.client.get(reverse("cms-page", kwargs={"slug": "nos-gites"}))
+        self.assertContains(response, 'id="cms-carousel-1b2-cx"')
+        self.assertContains(response, 'data-bs-target="#cms-carousel-1b2-cx"', count=4)
+        self.assertContains(response, 'data-bs-ride="carousel" data-bs-interval="4000"')
+        self.assertContains(response, "<figcaption>Le jardin</figcaption>", html=True)
+        # Une seule image : ni flèches ni repères, pas de défilement
+        self.assertContains(response, 'id="cms-carousel-b" class="carousel slide cms-carousel" data-bs-interval="false"')
+        self.assertContains(response, 'data-bs-slide="prev"', count=1)
+
     def test_public_page_shows_options(self):
         translation.activate("fr")
         self.addCleanup(translation.deactivate)

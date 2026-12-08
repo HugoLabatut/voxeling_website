@@ -184,16 +184,16 @@ export default function PageEditorPage() {
                             </label>
                         </div>
                         {user.is_staff && (
-                            <details className="editor-sidebar-section editor-custom-code">
-                                <summary><h3>Code personnalisé</h3>{(draft.custom_css || draft.custom_js) && ' · actif'}</summary>
+                            <section className="editor-sidebar-section editor-custom-code" aria-labelledby="custom-code-title">
+                                <h3 id="custom-code-title">Code personnalisé (CSS et JS)</h3>
                                 <label htmlFor="custom_css">CSS</label>
-                                <textarea className="gestionara-form-textarea editor-code" id="custom_css" rows={6} spellCheck={false} placeholder="main h1 { color: #c0392b; }" value={draft.custom_css} onChange={(event) => edit({ custom_css: event.target.value })} />
+                                <textarea className="gestionara-form-textarea editor-code" id="custom_css" rows={4} spellCheck={false} placeholder="main h1 { color: #c0392b; }" value={draft.custom_css} onChange={(event) => edit({ custom_css: event.target.value })} />
                                 <label htmlFor="custom_js">JavaScript</label>
-                                <textarea className="gestionara-form-textarea editor-code" id="custom_js" rows={6} spellCheck={false} aria-describedby="custom-code-help" value={draft.custom_js} onChange={(event) => edit({ custom_js: event.target.value })} />
+                                <textarea className="gestionara-form-textarea editor-code" id="custom_js" rows={4} spellCheck={false} aria-describedby="custom-code-help" value={draft.custom_js} onChange={(event) => edit({ custom_js: event.target.value })} />
                                 <small id="custom-code-help">
                                     Ajouté à cette page sur le site et dans la prévisualisation, pas dans l'éditeur. Pour passer devant le style du site, préfixez vos règles par main. Le JavaScript s'exécute chez chaque visiteur : n'y collez que du code dont vous connaissez l'origine.
                                 </small>
-                            </details>
+                            </section>
                         )}
                         </>
                     }

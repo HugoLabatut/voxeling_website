@@ -15,3 +15,11 @@ document.addEventListener("click", (event) => {
     link.replaceWith(frame);
     frame.focus();
 });
+
+// Carrousels : pas de défilement automatique pour qui a demandé à réduire les animations
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll(".cms-carousel[data-bs-ride]").forEach((carousel) => {
+        carousel.removeAttribute("data-bs-ride");
+        carousel.dataset.bsInterval = "false";
+    });
+}

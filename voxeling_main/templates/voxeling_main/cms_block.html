@@ -10,6 +10,35 @@
         <img src="{{ block.media.file.url }}" alt="{{ block.media.alt }}" width="{{ block.media.width }}" height="{{ block.media.height }}" loading="lazy">
         {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
     </figure>
+{% elif block.type == "gallery" and block.layout == "carousel" %}
+    {# Carrousel Bootstrap ; défilement automatique coupé si le visiteur réduit les animations (cms.js) #}
+    <div id="{{ block.dom_id }}" class="carousel slide cms-carousel" {% if block.autoplay %}data-bs-ride="carousel" data-bs-interval="{{ block.interval_ms }}"{% else %}data-bs-interval="false"{% endif %} data-bs-pause="hover" role="region" aria-roledescription="{% translate 'carrousel' %}" aria-label="{% translate 'Galerie d’images' %}">
+        {% if block.items|length > 1 %}
+            <div class="carousel-indicators">
+                {% for item in block.items %}
+                    <button type="button" data-bs-target="#{{ block.dom_id }}" data-bs-slide-to="{{ forloop.counter0 }}"{% if forloop.first %} class="active" aria-current="true"{% endif %} aria-label="{% blocktranslate with number=forloop.counter %}Image {{ number }}{% endblocktranslate %}"></button>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="carousel-inner">
+            {% for item in block.items %}
+                <figure class="carousel-item{% if forloop.first %} active{% endif %}">
+                    <img src="{{ item.image.file.url }}" alt="{{ item.image.alt }}" width="{{ item.image.width }}" height="{{ item.image.height }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+                    {% if item.caption %}<figcaption>{{ item.caption }}</figcaption>{% endif %}
+                </figure>
+            {% endfor %}
+        </div>
+        {% if block.items|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#{{ block.dom_id }}" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">{% translate "Image précédente" %}</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#{{ block.dom_id }}" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">{% translate "Image suivante" %}</span>
+            </button>
+        {% endif %}
+    </div>
 {% elif block.type == "gallery" %}
     <div class="cms-gallery">
         {% for item in block.items %}

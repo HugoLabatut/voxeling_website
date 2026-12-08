@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 14:09+0000\n"
+"POT-Creation-Date: 2026-12-08 15:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -69,20 +69,41 @@ msgstr "Company or organisation"
 msgid "Votre message (1000 caractères maximum) *"
 msgstr "Your message (1000 characters maximum) *"
 
-#: voxeling_main/templates/voxeling_main/cms_block.html:26
+#: voxeling_main/templates/voxeling_main/cms_block.html:15
+msgid "carrousel"
+msgstr "carousel"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:15
+msgid "Galerie d’images"
+msgstr "Image gallery"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:19
+#, python-format
+msgid "Image %(number)s"
+msgstr "Image %(number)s"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:34
+msgid "Image précédente"
+msgstr "Previous image"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:38
+msgid "Image suivante"
+msgstr "Next image"
+
+#: voxeling_main/templates/voxeling_main/cms_block.html:59
 msgid "Vidéo"
 msgstr "Video"
 
-#: voxeling_main/templates/voxeling_main/cms_block.html:28
+#: voxeling_main/templates/voxeling_main/cms_block.html:61
 #, python-format
 msgid "Lire la vidéo « %(caption)s »"
 msgstr "Play the video “%(caption)s”"
 
-#: voxeling_main/templates/voxeling_main/cms_block.html:28
+#: voxeling_main/templates/voxeling_main/cms_block.html:61
 msgid "Lire la vidéo"
 msgstr "Play the video"
 
-#: voxeling_main/templates/voxeling_main/cms_block.html:29
+#: voxeling_main/templates/voxeling_main/cms_block.html:62
 #, python-format
 msgid ""
 "La vidéo est hébergée par %(provider)s. En la lançant, vous acceptez que "

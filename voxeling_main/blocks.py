@@ -28,6 +28,12 @@ RICH_TEXT_MAX_TEXT = 10_000
 
 IMAGE_ALIGNS = ("left", "center", "right")
 
+# Galerie en carrousel : une image à la fois, défilement automatique facultatif
+GALLERY_LAYOUTS = ("grid", "carousel")
+CAROUSEL_MIN_INTERVAL = 2
+CAROUSEL_MAX_INTERVAL = 15
+CAROUSEL_DEFAULT_INTERVAL = 5
+
 # Données d'un bloc de module dont le module est désactivé ou retiré : gardées telles quelles
 MODULE_BLOCK_MAX_SIZE = 20_000
 
@@ -83,6 +89,21 @@ def clean_gallery_captions(captions, media):
         if caption:
             cleaned[str(media_id)] = caption
     return cleaned
+
+def clean_gallery_layout(block):
+    # Grille sans réglage (galeries d'avant la v0.9) ; carrousel avec ses options
+    layout = block.get("layout", "grid")
+    if layout not in GALLERY_LAYOUTS:
+        raise BlockError("Une galerie s'affiche en grille ou en carrousel.")
+    if layout == "grid":
+        return {}
+    autoplay = block.get("autoplay", False)
+    if not isinstance(autoplay, bool):
+        raise BlockError("Défilement automatique invalide.")
+    interval = block.get("interval", CAROUSEL_DEFAULT_INTERVAL)
+    if not isinstance(interval, int) or isinstance(interval, bool) or not CAROUSEL_MIN_INTERVAL <= interval <= CAROUSEL_MAX_INTERVAL:
+        raise BlockError(f"Une image du carrousel reste de {CAROUSEL_MIN_INTERVAL} à {CAROUSEL_MAX_INTERVAL} secondes.")
+    return {"layout": "carousel", "autoplay": autoplay, "interval": interval}
 
 def clean_media_id(value):
     if not isinstance(value, int) or isinstance(value, bool):
@@ -199,6 +220,7 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
         captions = clean_gallery_captions(block.get("captions", {}), media)
         if captions:
             cleaned["captions"] = captions
+        cleaned.update(clean_gallery_layout(block))
         return cleaned
 
     if block_type == "button":
@@ -329,7 +351,11 @@ def display_block(block, media, documents, enabled=frozenset()):
             {"image": media[media_id], "caption": captions.get(str(media_id), "")}
             for media_id in block["media"] if media_id in media
         ]
-        return {**block, "items": items} if items else None
+        if not items:
+            return None
+        # Identifiant HTML du carrousel : les commandes Bootstrap le visent avec un sélecteur CSS
+        dom_id = "cms-carousel-" + re.sub(r"[^A-Za-z0-9_-]", "", block["id"])
+        return {**block, "items": items, "dom_id": dom_id, "interval_ms": block.get("interval", CAROUSEL_DEFAULT_INTERVAL) * 1000}
 
     if block["type"] == "paragraph" and block.get("format") == "html":
         # Nettoyé à l'enregistrement ; nettoyé encore ici, au cas où le contenu viendrait d'ailleurs

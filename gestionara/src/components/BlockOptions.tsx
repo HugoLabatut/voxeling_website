@@ -1,9 +1,12 @@
 import { AlignCenter, AlignLeft, AlignRight, FileText, ImagePlus } from 'lucide-react';
 import type { Block } from '../core/repositories/PageRepository';
 import { useEditor } from '../core/editorContext';
-import { IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, isModuleBlock, type ImageAlign } from '../core/blocks';
+import { CAROUSEL_DEFAULT_INTERVAL, CAROUSEL_MAX_INTERVAL, CAROUSEL_MIN_INTERVAL, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, isModuleBlock, type ImageAlign } from '../core/blocks';
 import { moduleBlock } from '../core/modules';
 import { RichTextToolbar } from './RichTextEditor';
+
+// Durées proposées, entre CAROUSEL_MIN_INTERVAL et CAROUSEL_MAX_INTERVAL
+const CAROUSEL_INTERVALS = Array.from({ length: CAROUSEL_MAX_INTERVAL - CAROUSEL_MIN_INTERVAL + 1 }, (_, offset) => CAROUSEL_MIN_INTERVAL + offset);
 
 const IMAGE_ALIGNS: { align: ImageAlign; label: string; icon: typeof AlignLeft }[] = [
     { align: 'left', label: 'Ancrer à gauche', icon: AlignLeft },
@@ -34,6 +37,19 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
             columns[columns.length - 1].push(...removed);
         }
         onChange({ ...block, columns });
+    }
+
+    // Une image pleine largeur n'a pas de place pour se décaler : l'ancrer la réduit de moitié
+    function anchorImage(align: ImageAlign) {
+        if (block.type !== 'image') {
+            return;
+        }
+        const fullWidth = (block.width ?? IMAGE_MAX_WIDTH) === IMAGE_MAX_WIDTH;
+        onChange({
+            ...block,
+            align: align === 'left' ? undefined : align,
+            width: align !== 'left' && fullWidth ? 50 : block.width,
+        });
     }
 
     switch (block.type) {
@@ -83,7 +99,7 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
                                     aria-label={label}
                                     aria-pressed={active}
                                     title={label}
-                                    onClick={() => onChange({ ...block, align: align === 'left' ? undefined : align })}
+                                    onClick={() => anchorImage(align)}
                                 >
                                     <Icon size={16} aria-hidden="true" />
                                 </button>
@@ -93,12 +109,42 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
                 </>
             );
 
-        case 'gallery':
+        case 'gallery': {
+            const carousel = block.layout === 'carousel';
             return (
-                <button type="button" className="btn-prim" onClick={() => pickMedia(block)}>
-                    <ImagePlus size={16} aria-hidden="true" /> Choisir les images
-                </button>
+                <>
+                    <button type="button" className="btn-prim" onClick={() => pickMedia(block)}>
+                        <ImagePlus size={16} aria-hidden="true" /> Choisir les images
+                    </button>
+                    <select
+                        aria-label="Affichage de la galerie"
+                        value={carousel ? 'carousel' : 'grid'}
+                        onChange={(event) => onChange(event.target.value === 'carousel'
+                            ? { ...block, layout: 'carousel', autoplay: block.autoplay ?? false, interval: block.interval ?? CAROUSEL_DEFAULT_INTERVAL }
+                            : { ...block, layout: undefined, autoplay: undefined, interval: undefined })}
+                    >
+                        <option value="grid">Grille</option>
+                        <option value="carousel">Carrousel</option>
+                    </select>
+                    {carousel && (
+                        <>
+                            <label className="toolbar-check">
+                                <input type="checkbox" checked={block.autoplay ?? false} onChange={(event) => onChange({ ...block, autoplay: event.target.checked })} />
+                                Défilement automatique
+                            </label>
+                            <select
+                                aria-label="Durée d'affichage de chaque image"
+                                disabled={!block.autoplay}
+                                value={block.interval ?? CAROUSEL_DEFAULT_INTERVAL}
+                                onChange={(event) => onChange({ ...block, interval: Number(event.target.value) })}
+                            >
+                                {CAROUSEL_INTERVALS.map((seconds) => <option key={seconds} value={seconds}>Toutes les {seconds} s</option>)}
+                            </select>
+                        </>
+                    )}
+                </>
             );
+        }
 
         case 'file':
             return (

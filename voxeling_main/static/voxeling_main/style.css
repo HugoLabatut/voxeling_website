@@ -219,6 +219,36 @@ main a {
     object-fit: cover;
 }
 
+/* Galerie en carrousel : images au même format, légende sur un dégradé en bas de l'image */
+.cms-carousel {
+    border-radius: var(--site-radius);
+    overflow: hidden;
+}
+
+.cms-carousel .carousel-item {
+    margin: 0;
+}
+
+.cms-carousel .carousel-item img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.cms-carousel figcaption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 2.5rem 15% 2.5rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    color: #fff;
+    font-style: oblique;
+    text-align: center;
+}
+
 .cms-preview-banner {
     margin-bottom: 1rem;
     padding: 0.75rem 1.5rem;

@@ -16,7 +16,8 @@ export type Block =
     | { id: string; type: 'paragraph'; text: string; format?: 'html' }
     | { id: string; type: 'image'; media: number | null; caption: string; width?: number; align?: 'left' | 'center' | 'right' }
     // Descriptions des images, par identifiant de média
-    | { id: string; type: 'gallery'; media: number[]; captions?: Record<string, string> }
+    // Grille par défaut ; en carrousel, défilement automatique toutes les `interval` secondes
+    | { id: string; type: 'gallery'; media: number[]; captions?: Record<string, string>; layout?: 'carousel'; autoplay?: boolean; interval?: number }
     | { id: string; type: 'button'; label: string; url: string }
     | { id: string; type: 'contact_form' }
     | { id: string; type: 'video'; url: string; caption: string }

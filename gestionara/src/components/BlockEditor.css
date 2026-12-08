@@ -10,6 +10,10 @@
 .editor-sidebar {
     position: sticky;
     top: 1rem;
+    /* Plus haute que l'écran, la barre défile seule : ses dernières sections restent accessibles */
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -358,6 +362,8 @@
 
     .editor-sidebar {
         position: static;
+        max-height: none;
+        overflow-y: visible;
     }
 }
 
@@ -626,14 +632,6 @@ fieldset:disabled .site-rich-text {
 
 /* Code personnalisé de la page (administrateurs) */
 
-.editor-custom-code summary {
-    cursor: pointer;
-}
-
-.editor-custom-code summary h3 {
-    display: inline;
-}
-
 .editor-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.8rem;
@@ -697,3 +695,84 @@ fieldset:disabled .site-rich-text {
     padding: 1.25rem 0.75rem;
     transition: max-width 0.2s ease;
 }
+
+/* Galerie en carrousel */
+
+.site-carousel-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--site-radius);
+}
+
+.site-carousel-frame img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.site-carousel-control {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.site-carousel-control.previous {
+    left: 0.75rem;
+}
+
+.site-carousel-control.next {
+    right: 0.75rem;
+}
+
+.site-carousel-dots {
+    position: absolute;
+    right: 0;
+    bottom: 0.75rem;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.site-carousel-dots button {
+    width: 1.75rem;
+    height: 0.3rem;
+    padding: 0;
+    border: none;
+    background: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+}
+
+.site-carousel-dots button.active {
+    background: #fff;
+}
+
+.site-carousel .site-editable {
+    margin-top: 0.5rem;
+    font-style: oblique;
+    text-align: center;
+}
+
+.site-carousel-hint {
+    display: block;
+    text-align: center;
+    color: color-mix(in srgb, var(--site-text) 60%, transparent);
+}
+
+.toolbar-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+

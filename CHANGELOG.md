@@ -18,9 +18,9 @@ Gestionara s'installe chez d'autres clients : une installation par site, sans ri
 ### Éditeur de contenu
 
 - **Texte enrichi** : gras, italique, souligné, barré, listes et liens dans le bloc Texte. Le serveur ne garde qu'une liste fermée de balises ; un texte collé perd sa mise en forme d'origine. Les textes existants passent en texte enrichi à leur première modification.
-- **Ancrage des images** à gauche, au centre ou à droite.
-- **Galerie** : une description sous chaque image.
-- **Code personnalisé** : CSS et JavaScript propres à une page, écrits par un administrateur seulement. Ils s'appliquent au site et à la prévisualisation, pas à l'éditeur.
+- **Ancrage des images** à gauche, au centre ou à droite (une image pleine largeur passe à 50 %).
+- **Galerie** : une description sous chaque image, et un affichage en carrousel (défilement automatique de 2 à 15 secondes, coupé pour les visiteurs qui réduisent les animations).
+- **Code personnalisé** : CSS et JavaScript propres à une page, écrits par un administrateur seulement, dans la barre latérale de l'éditeur. Ils s'appliquent au site et à la prévisualisation, pas à l'éditeur.
 - **Aperçu tablette (768 px) et mobile (375 px)** dans l'éditeur.
 
 ### À faire avant la mise à jour
