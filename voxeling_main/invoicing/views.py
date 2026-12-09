@@ -1,3 +1,9 @@
+"""
+-> Gestionara - views.py
+-> Invoicing API views
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import secrets
 from datetime import timedelta
 from decimal import Decimal
@@ -29,7 +35,7 @@ def can_invoice(user):
     return user.is_authenticated and (user.is_staff or user.has_perm("voxeling_main.manage_invoices"))
 
 class InvoicingPermission(BasePermission):
-    # Administrateurs, et utilisateurs à qui un administrateur a donné « Gérer les factures »
+    # Admins, and users granted "manage invoices"
     def has_permission(self, request, view):
         return can_invoice(request.user)
 
@@ -38,8 +44,6 @@ def failure(error):
 
 def callback_url(request, name):
     return request.build_absolute_uri(reverse("gestionara-invoicing-callback", args=[name]))
-
-# Paramètres et connexion aux plateformes
 
 def connectors_data():
     data = []
@@ -97,14 +101,13 @@ def connector_detail(request, name):
         return failure(f"La connexion à {connector.label} n'est pas configurée sur le serveur (identifiants de l'application).")
     if not encryption_ready():
         return failure("La clé de chiffrement GESTIONARA_ENCRYPTION_KEY n'est pas configurée sur le serveur.")
-    # Jeton anti-falsification de la redirection, vérifié au retour
+    # Anti-forgery state, checked on return
     state = secrets.token_urlsafe(32)
     request.session[OAUTH_STATE_KEY] = {"connector": name, "state": state}
     return Response({"url": connector.authorize_url(state, callback_url(request, name))})
 
 @login_required(login_url="gestionara-login")
 def connector_callback(request, name):
-    # Retour de la plateforme après autorisation : redirige vers les paramètres de facturation de Gestionara
     expected = request.session.pop(OAUTH_STATE_KEY, None)
     settings_url = "/gestionara/invoicing/settings"
     if not request.user.is_staff:
@@ -128,8 +131,6 @@ def connector_callback(request, name):
         current.connector = name
         current.save()
     return redirect(f"{settings_url}?{urlencode({'connected': name})}")
-
-# Clients
 
 @api_view(["GET", "POST"])
 @permission_classes([InvoicingPermission])
@@ -164,8 +165,6 @@ def customer_detail(request, customer_id):
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data)
-
-# Factures
 
 @api_view(["GET", "POST"])
 @permission_classes([InvoicingPermission])
@@ -237,8 +236,6 @@ def invoice_document(request, invoice_id):
     except InvoicingError as error:
         return failure(error)
 
-# Factures reçues
-
 @api_view(["GET", "POST"])
 @permission_classes([InvoicingPermission])
 def received_invoices(request):
@@ -259,8 +256,6 @@ def received_document(request, received_id):
         return Response({"url": get_connector(received.connector).document_url(received.attachment_id)})
     except InvoicingError as error:
         return failure(error)
-
-# Tableau de bord
 
 @api_view(["GET"])
 @permission_classes([InvoicingPermission])

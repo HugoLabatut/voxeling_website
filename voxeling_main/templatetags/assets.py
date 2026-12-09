@@ -1,3 +1,9 @@
+"""
+-> Gestionara - assets.py
+-> Template tags for static assets
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import os
 
 from django import template
@@ -8,8 +14,7 @@ register = template.Library()
 
 @register.simple_tag
 def versioned_static(path):
-    # Ajoute la date de modification du fichier à son adresse : après une mise à jour,
-    # les navigateurs rechargent la feuille de style au lieu de garder l'ancienne en cache
+    # Appends the file's modification time to its URL so browsers reload it after an update
     url = static(path)
     location = finders.find(path)
     if not location:

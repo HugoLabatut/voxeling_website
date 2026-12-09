@@ -1,9 +1,14 @@
+/**
+-> Gestionara - ModuleRoutes.tsx
+-> Routes of a module's back office pages
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Route, Routes, useParams } from 'react-router-dom';
 import { useModules } from '../core/modulesContext';
 import { isAllowed } from '../core/modules';
 import NotFoundPage from '../pages/404';
 
-// Pages d'un module : /gestionara/modules/<module>/...
 export default function ModuleRoutes() {
     const { moduleName } = useParams();
     const { active } = useModules();

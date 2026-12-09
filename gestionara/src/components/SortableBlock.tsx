@@ -1,3 +1,9 @@
+/**
+-> Gestionara - SortableBlock.tsx
+-> Draggable block wrapper of the page editor
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, GripVertical, Trash } from 'lucide-react';
@@ -44,7 +50,7 @@ export default function SortableBlock({
                 style={style}
                 className={`canvas-block${selected ? ' selected' : ''}${isDragging ? ' dragging' : ''}`}
                 aria-label={`Bloc ${index + 1} sur ${count} : ${blockLabel(block.type)}`}
-                // Le focus ou le clic dans un bloc rangé dans une colonne sélectionne ce bloc-là, pas le bloc Colonnes
+                // Focus or click inside a column child selects that child, not the Columns block
                 onFocusCapture={(event) => { if (!(event.target as HTMLElement).closest('.column-child')) onSelect(); }}
                 onClick={(event) => { if (!(event.target as HTMLElement).closest('.column-child')) onSelect(); }}
             >

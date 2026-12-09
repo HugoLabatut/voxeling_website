@@ -1,3 +1,9 @@
+/**
+-> Gestionara - MediaRepository.tsx
+-> Media library API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type MediaItem = {

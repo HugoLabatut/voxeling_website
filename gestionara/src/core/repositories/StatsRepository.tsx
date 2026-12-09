@@ -1,3 +1,9 @@
+/**
+-> Gestionara - StatsRepository.tsx
+-> Dashboard statistics API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type StatsPeriod = 7 | 30 | 90;

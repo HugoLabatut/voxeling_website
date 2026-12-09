@@ -1,3 +1,9 @@
+/**
+-> Gestionara - slugify.tsx
+-> Turns a title into a URL slug
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 // "Nos gîtes & chambres" -> "nos-gites-chambres"
 export function slugify(text: string): string {
     return text

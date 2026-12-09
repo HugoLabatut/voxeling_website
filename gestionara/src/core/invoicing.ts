@@ -1,3 +1,9 @@
+/**
+-> Gestionara - invoicing.ts
+-> Invoicing labels, totals and documents
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import type { InvoiceLine, InvoiceStatus, InvoiceUnit, VatRate } from './repositories/InvoicingRepository';
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
@@ -31,7 +37,7 @@ export function formatDate(value: string | null, locale: string): string {
     return value ? new Date(value).toLocaleDateString(locale) : '—';
 }
 
-// Totaux calculés comme le serveur : arrondi au centime par ligne
+// Totals computed like the server: rounded to the cent per line
 function cents(value: number): number {
     return Math.round(value * 100) / 100;
 }
@@ -47,7 +53,7 @@ export function lineTotals(lines: InvoiceLine[]): { total_ht: number; total_vat:
     return { total_ht: cents(totalHt), total_vat: cents(totalVat), total_ttc: cents(totalHt + totalVat) };
 }
 
-// Ouvre un document de la plateforme : l'onglet est ouvert tout de suite pour ne pas être bloqué par le navigateur
+// The tab opens right away so the browser doesn't block it
 export async function openDocument(load: () => Promise<{ url: string }>): Promise<void> {
     const tab = window.open('', '_blank');
     try {

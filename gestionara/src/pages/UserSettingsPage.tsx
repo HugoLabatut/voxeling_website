@@ -1,3 +1,9 @@
+/**
+-> Gestionara - UserSettingsPage.tsx
+-> Current user's details, language and password
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import UserRepository, { type Profile } from '../core/repositories/UserRepository';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { INTERFACE_LANGUAGES, isInterfaceLanguage, useTranslation, type InterfaceLanguage } from '../core/i18n';
@@ -71,7 +77,7 @@ export default function UserSettingsPage() {
             if (isInterfaceLanguage(updated.language)) {
                 setLanguage(updated.language);
             }
-            // Message dans la langue choisie : l'interface vient d'en changer
+            // In the new language: the UI just switched
             setLanguageMessage(chosen === 'fr' ? "Langue de l'interface enregistrée." : 'Interface language saved.');
         } catch (err) {
             setLanguageError(err instanceof Error ? err.message : t('La modification a échoué.'));
@@ -129,7 +135,7 @@ export default function UserSettingsPage() {
 
             <h3>{t('Mot de passe')}</h3>
             <form className="gestionara-form" onSubmit={handlePassword}>
-                {/* Aide les gestionnaires de mots de passe à reconnaître le compte */}
+                {/* Helps password managers recognize the account */}
                 <input type="hidden" name="username" autoComplete="username" value={profile.username} />
                 <div className="gestionara-form-row">
                     <label htmlFor="old_password" className="gestionara-form-label">{t('Mot de passe actuel : ')}</label>

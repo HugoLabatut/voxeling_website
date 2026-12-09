@@ -1,3 +1,9 @@
+/**
+-> Gestionara - PageEditorPage.tsx
+-> Page editing: content, status and page settings
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { ArrowLeft, Eye, Save } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -163,6 +169,8 @@ export default function PageEditorPage() {
                     title={draft.title}
                     blocks={draft.content}
                     media={media}
+                    language={page.language}
+                    canEditSite={user.is_staff}
                     onTitleChange={(title) => edit({ title })}
                     onChange={(content) => edit({ content })}
                     onMediaChanged={loadMedia}

@@ -1,3 +1,9 @@
+"""
+-> Gestionara - checks.py
+-> Django checks of installed modules
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.conf import settings
 from django.core.checks import Error, register
 
@@ -5,7 +11,7 @@ from voxeling_main.version import GESTIONARA_VERSION
 from .manifest import parse_version
 from .registry import module_configs
 
-# Vérifié à chaque "manage.py check", "runserver" et "migrate" : un module mal déclaré bloque le démarrage
+# Runs on check, runserver and migrate: a badly declared module blocks startup
 
 @register()
 def check_modules(app_configs=None, **kwargs):

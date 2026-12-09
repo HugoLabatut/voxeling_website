@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tests_invoicing.py
+-> Tests: e-invoicing
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import io
 import json
 from datetime import date, timedelta
@@ -8,12 +14,13 @@ from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .invoicing import http
+from .invoicing import http, services
 from .invoicing.crypto import decrypt, encrypt, generate_key
 from .invoicing.errors import InvoicingError, PlatformError
 from .invoicing.services import create_draft_invoice, sync_all
@@ -25,7 +32,7 @@ TEST_KEY = generate_key()
 IBAN = "FR7630006000011234567890189"
 
 class FakeQonto:
-    # Faux serveur Qonto : répond aux appels du connecteur et garde la trace de chacun
+    # Fake Qonto server: answers the connector's calls and records each one
     def __init__(self):
         self.calls = []
         self.client_reachable = True
@@ -137,7 +144,7 @@ class ConnectionTests(InvoicingTestCase):
         query = self.start_connection()
         self.assertEqual(query["client_id"], ["id-voxeling"])
         self.assertIn("offline_access", query["scope"][0].split(" "))
-        # Pas d'accès aux comptes bancaires (licence DSP2)
+        # No access to bank accounts (PSD2 license)
         self.assertNotIn("organization.read", query["scope"][0].split(" "))
         self.assertTrue(query["redirect_uri"][0].endswith("/api/gestionara/invoicing/qonto/callback/"))
 
@@ -189,7 +196,7 @@ class ConnectionTests(InvoicingTestCase):
         self.connect_qonto()
         self.client.force_login(self.staff)
         url = reverse("gestionara-invoicing-settings")
-        # Clé de contrôle fausse (deux chiffres inversés)
+        # Wrong check digits (two digits swapped)
         response = self.client.patch(url, {"iban": "FR7630006000011234567890198"}, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("iban", response.json())
@@ -249,7 +256,7 @@ class InvoiceTests(InvoicingTestCase):
         self.assertEqual(body["due_date"], (date.fromisoformat(body["issue_date"]) + timedelta(days=30)).isoformat())
         self.assertIn(("POST", "/v2/client_invoices/facture-1/send_by_einvoice"), self.qonto.paths())
 
-        # Une facture émise ne se modifie plus
+        # An issued invoice can no longer be edited
         response = self.client.delete(reverse("gestionara-invoicing-invoice", args=[invoice.pk]))
         self.assertEqual(response.status_code, 400)
         self.customer.refresh_from_db()
@@ -308,7 +315,7 @@ class InvoiceTests(InvoicingTestCase):
     def test_mark_paid_and_cancel_rules(self):
         invoice = self.draft()
         self.action(invoice, "issue")
-        # Transmise au client : l'annulation passe par un avoir
+        # Sent to the customer: cancel through a credit note
         response = self.action(invoice, "cancel")
         self.assertEqual(response.status_code, 400)
         self.assertIn("avoir", response.json()["detail"])
@@ -332,7 +339,7 @@ class InvoiceTests(InvoicingTestCase):
         body = self.qonto.body("POST", "/v2/credit_notes")
         self.assertEqual((body["invoice_id"], body["reason"], body["items"][0]["quantity"]), ("facture-1", "Séjour annulé", "-2"))
 
-        # Un second avoir total dépasserait la facture
+        # A second full credit note would exceed the invoice
         second = self.action(invoice, "credit-note", {"reason": "Doublon"}).json()
         response = self.action(Invoice.objects.get(pk=second["id"]), "issue")
         self.assertEqual(response.status_code, 400)
@@ -417,3 +424,25 @@ class HttpTests(TestCase):
         urlopen.side_effect = self.http_error(422, {"errors": [{"code": "invalid", "detail": "Le numéro de TVA est invalide"}]})
         with self.assertRaisesMessage(PlatformError, "Le numéro de TVA est invalide"):
             http.request_json("POST", "https://api.example/v2/x", json_body={})
+
+class IssueLockTests(InvoicingTestCase):
+    def setUp(self):
+        super().setUp()
+        self.connect_qonto()
+
+    def test_two_requests_issue_the_draft_once(self):
+        draft = self.draft()
+        # Both requests read the draft before either has issued it
+        first = Invoice.objects.get(pk=draft.pk)
+        second = Invoice.objects.get(pk=draft.pk)
+        services.issue_invoice(first)
+        with self.assertRaisesMessage(InvoicingError, "Seul un brouillon peut être émis."):
+            services.issue_invoice(second)
+        self.assertEqual(self.qonto.paths().count(("POST", "/v2/client_invoices")), 1)
+
+    def test_issue_waits_for_the_one_in_progress(self):
+        cache.add(services.ISSUE_LOCK_KEY, 0, 60)
+        self.addCleanup(cache.delete, services.ISSUE_LOCK_KEY)
+        with self.assertRaisesMessage(InvoicingError, "déjà en cours d'émission"):
+            services.issue_invoice(self.draft())
+        self.assertNotIn(("POST", "/v2/client_invoices"), self.qonto.paths())

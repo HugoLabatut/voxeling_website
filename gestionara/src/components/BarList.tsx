@@ -1,9 +1,14 @@
+/**
+-> Gestionara - BarList.tsx
+-> Horizontal bar list for the dashboard
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 type BarListProps = {
     rows: { key: string; label: string; value: number }[];
     unit: string;
 }
 
-// Barres horizontales : une seule couleur, la longueur porte la valeur
 export default function BarList({ rows, unit }: BarListProps) {
     const max = Math.max(1, ...rows.map((row) => row.value));
     const total = rows.reduce((sum, row) => sum + row.value, 0);

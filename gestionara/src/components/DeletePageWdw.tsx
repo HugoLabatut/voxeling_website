@@ -1,3 +1,9 @@
+/**
+-> Gestionara - DeletePageWdw.tsx
+-> Dialog to delete a page
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import PageRepository from "../core/repositories/PageRepository";
 import { useState } from 'react';
 

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - HomePage.tsx
+-> Dashboard: site statistics and shortcuts
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './HomePage.css';
 import { ArrowDownRight, ArrowUpRight, Edit, Minus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -44,7 +50,6 @@ function StatTile({ label, value, previous, days }: StatTileProps) {
 export default function HomePage() {
     const { t } = useTranslation();
     const { active } = useModules();
-    // Cartes ajoutées par les modules activés
     const moduleCards = active.flatMap(({ info, front }) =>
         (front.dashboardCards ?? []).filter((card) => isAllowed(info, card.permission)).map((card) => ({ ...card, key: `${info.name}-${card.id}` }))
     );

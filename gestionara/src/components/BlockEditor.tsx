@@ -1,3 +1,9 @@
+/**
+-> Gestionara - BlockEditor.tsx
+-> Page editor: canvas, drag and drop, device preview, site header and footer
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './BlockEditor.css';
 import {
     closestCenter,
@@ -19,7 +25,8 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import type { Block, BlockType } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
 import DocumentRepository, { type DocumentItem } from '../core/repositories/DocumentRepository';
-import SiteRepository, { type SiteStyle } from '../core/repositories/SiteRepository';
+import SiteRepository, { type MenuItem, type SiteStyle } from '../core/repositories/SiteRepository';
+import PageRepository, { type PageSummary } from '../core/repositories/PageRepository';
 import { blockLabel, newBlock, replaceBlock } from '../core/blocks';
 import BlockTypeIcon from './BlockTypeIcon';
 import { EditorContext } from '../core/editorContext';
@@ -27,11 +34,14 @@ import BlockPalette from './BlockPalette';
 import SortableBlock from './SortableBlock';
 import MediaPickerWdw from './MediaPickerWdw';
 import DocumentPickerWdw from './DocumentPickerWdw';
+import SiteBar from './SiteBar';
 
 type BlockEditorProps = {
     title: string;
     blocks: Block[];
     media: MediaItem[];
+    language: string;
+    canEditSite: boolean;
     sidebar: ReactNode;
     onTitleChange: (title: string) => void;
     onChange: (blocks: Block[]) => void;
@@ -39,10 +49,12 @@ type BlockEditorProps = {
 }
 
 const END_ZONE = 'canvas-end';
+const HEADER_ID = 'site-header';
+const FOOTER_ID = 'site-footer';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
 
-// Largeurs d'écran simulées : le canevas se rétrécit, ses règles @container suivent
+// Simulated screen widths: the canvas shrinks and its @container rules follow
 const DEVICES: { device: Device; label: string; icon: LucideIcon; width: number | null }[] = [
     { device: 'desktop', label: 'Ordinateur', icon: Monitor, width: null },
     { device: 'tablet', label: 'Tablette', icon: Tablet, width: 768 },
@@ -54,7 +66,7 @@ function paletteType(id: string | number): BlockType | null {
     return value.startsWith('palette-') ? value.slice('palette-'.length) as BlockType : null;
 }
 
-// Variables du site public (style.css) → variables du canevas (BlockEditor.css)
+// Public site variables (style.css) → canvas variables (BlockEditor.css)
 const CANVAS_VARIABLES: Record<string, string> = {
     '--voxeling-ink': '--site-ink',
     '--voxeling-on-ink': '--site-on-ink',
@@ -69,7 +81,7 @@ function canvasStyle(siteStyle: SiteStyle | null): CSSProperties {
     if (!siteStyle) {
         return {};
     }
-    // Les noms du site restent aussi définis : les styles des modules (site.css) s'en servent
+    // Site names stay defined too: module styles (site.css) use them
     return Object.fromEntries(
         Object.entries(siteStyle.variables)
             .filter(([name]) => name in CANVAS_VARIABLES)
@@ -91,6 +103,8 @@ export default function BlockEditor({
     title,
     blocks,
     media,
+    language,
+    canEditSite,
     sidebar,
     onTitleChange,
     onChange,
@@ -103,6 +117,8 @@ export default function BlockEditor({
     const [pickingDocumentFor, setPickingDocumentFor] = useState<Block | null>(null);
     const [documents, setDocuments] = useState<DocumentItem[]>([]);
     const [siteStyle, setSiteStyle] = useState<SiteStyle | null>(null);
+    const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+    const [pages, setPages] = useState<PageSummary[]>([]);
     const [device, setDevice] = useState<Device>('desktop');
     const deviceWidth = DEVICES.find((option) => option.device === device)?.width ?? null;
 
@@ -113,9 +129,10 @@ export default function BlockEditor({
     useEffect(() => {
         loadDocuments();
         new SiteRepository().getStyle().then(setSiteStyle).catch(() => setSiteStyle(null));
+        new SiteRepository().getMenuItems().then(setMenuItems).catch(() => setMenuItems([]));
+        new PageRepository().getPages().then(setPages).catch(() => setPages([]));
     }, [loadDocuments]);
 
-    // Polices du site, pour que le canevas les affiche comme le site
     useEffect(() => {
         if (!siteStyle) {
             return;
@@ -128,7 +145,7 @@ export default function BlockEditor({
     }, [siteStyle]);
 
     const sensors = useSensors(
-        // 6 px avant de démarrer : un simple clic dans un champ reste un clic
+        // 6 px threshold so a click in a field stays a click
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     );
@@ -173,7 +190,7 @@ export default function BlockEditor({
         setSelectedId(null);
     }
 
-    // Position d'insertion d'un bloc venu de la palette : avant ou après le bloc survolé
+    // Insert position of a palette block: before or after the hovered block
     function dropIndex(event: DragOverEvent | DragEndEvent): number | null {
         const { active, over } = event;
         if (!over) {
@@ -227,6 +244,23 @@ export default function BlockEditor({
         }
     }
 
+    function renderBar(location: 'header' | 'footer', id: string) {
+        return siteStyle && (
+            <SiteBar
+                location={location}
+                siteStyle={siteStyle}
+                language={language}
+                menuItems={menuItems}
+                pages={pages}
+                canEdit={canEditSite}
+                selected={selectedId === id}
+                onSelect={() => setSelectedId(selectedId === id ? null : id)}
+                onStyleSaved={setSiteStyle}
+                onMenuItemsChange={setMenuItems}
+            />
+        );
+    }
+
     return(
         <EditorContext.Provider value={{
             media,
@@ -270,6 +304,7 @@ export default function BlockEditor({
                     className={`site-canvas${deviceWidth ? ' site-canvas-device' : ''}`}
                     style={{ ...canvasStyle(siteStyle), ...(deviceWidth ? { maxWidth: `${deviceWidth}px` } : {}) }}
                 >
+                    {siteStyle && renderBar('header', HEADER_ID)}
                     <textarea
                         className="site-editable site-title"
                         aria-label="Titre de la page"
@@ -277,7 +312,7 @@ export default function BlockEditor({
                         required
                         rows={1}
                         value={title}
-                        // Un titre tient sur une ligne : Entrée ne crée pas de retour à la ligne
+                        // Single-line title: Enter doesn't insert a line break
                         onChange={(event) => onTitleChange(event.target.value.replace(/\n/g, ' '))}
                     />
                     <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
@@ -297,6 +332,7 @@ export default function BlockEditor({
                         ))}
                     </SortableContext>
                     <CanvasEndZone empty={blocks.length === 0} />
+                    {siteStyle && renderBar('footer', FOOTER_ID)}
                 </div>
                 </div>
 
@@ -325,6 +361,9 @@ export default function BlockEditor({
                             update({ ...pickingFor, media: mediaIds });
                         } else if (pickingFor.type === 'image') {
                             update({ ...pickingFor, media: mediaIds[0] ?? null });
+                        } else if (pickingFor.type === 'section' && mediaIds[0] !== undefined) {
+                            // 40% overlay on first pick keeps the text readable
+                            update({ ...pickingFor, background_media: mediaIds[0], overlay: pickingFor.overlay ?? 40 });
                         }
                     }}
                 />

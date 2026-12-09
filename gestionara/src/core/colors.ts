@@ -1,4 +1,10 @@
-// Mêmes calculs que le serveur (voxeling_main/models.py) : luminance et contraste WCAG
+/**
+-> Gestionara - colors.ts
+-> Color luminance and contrast
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+// Same WCAG formulas as the server (voxeling_main/models.py)
 
 function luminance(color: string): number {
     const channels = [1, 3, 5].map((index) => {

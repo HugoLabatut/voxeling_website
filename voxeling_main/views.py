@@ -1,3 +1,9 @@
+"""
+-> Gestionara - views.py
+-> API, public site and back office views
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import base64
 
 from django.shortcuts import render, redirect
@@ -23,9 +29,9 @@ from rest_framework import status
 from django.db import transaction
 from smtplib import SMTPException
 from django.contrib.auth import views as auth_views
-from django.core.cache import cache
 from django.http import Http404
 from django.utils import translation
+from django.utils.translation import gettext as _
 from .models import Page, Media, Document, MenuItem, SiteIdentity, SiteSettings, SiteStyle, UserPreferences
 from .serializers import PageListSerializer, PageSerializer, PageStatusSerializer
 from .serializers import MediaSerializer, MenuItemSerializer, SiteSettingsSerializer
@@ -38,21 +44,15 @@ from django.contrib.auth.models import Group, Permission
 from .blocks import blocks_for_display
 from . import workflow
 from . import analytics
+from . import security
 from .invoicing.views import can_invoice
 
-LOGIN_MAX_ATTEMPTS = 5
-LOGIN_LOCKOUT_SECONDS = 15 * 60
-
 class GestionaraLoginView(auth_views.LoginView):
-    template_name = "registration/login.html"
-
-    def get_attempts_key(self):
-        username = self.request.POST.get("username", "").strip().lower()
-        return f"gestionara-login-attempts:{username}"
+    template_name = "gestionara/login.html"
 
     def post(self, request, *args, **kwargs):
-        # Compte bloqué : on ne vérifie même pas le mot de passe
-        if cache.get(self.get_attempts_key(), 0) >= LOGIN_MAX_ATTEMPTS:
+        # Failures are counted by security.ThrottledModelBackend, for every login form
+        if security.login_locked(request, request.POST.get("username", "")):
             return self.render_to_response(
                 self.get_context_data(
                     form=self.get_form_class()(request),
@@ -62,24 +62,12 @@ class GestionaraLoginView(auth_views.LoginView):
             )
         return super().post(request, *args, **kwargs)
 
-    def form_invalid(self, form):
-        attempts_key = self.get_attempts_key()
-        cache.add(attempts_key, 0, LOGIN_LOCKOUT_SECONDS)
-        cache.incr(attempts_key)
-        return super().form_invalid(form)
-
-    def form_valid(self, form):
-        cache.delete(self.get_attempts_key())
-        return super().form_valid(form)
-
 class GestionaraPermission(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return user.is_authenticated and (
             user.is_staff or user.groups.filter(name="Employee").exists()
         )
-
-# API
 
 @api_view(["GET", "PATCH"])
 @permission_classes([GestionaraPermission])
@@ -113,7 +101,7 @@ def change_password(request):
     serializer.is_valid(raise_exception=True)
     request.user.set_password(serializer.validated_data["new_password"])
     request.user.save(update_fields=["password"])
-    # Garde cette session ouverte ; les autres sessions de l'utilisateur sont fermées
+    # Keeps this session; the user's other sessions are closed
     update_session_auth_hash(request, request.user)
     return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -124,7 +112,7 @@ def users(request):
         serializer = UserCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        # L'utilisateur n'est conservé que si l'e-mail de mot de passe est bien parti
+        # The user is only kept if the password e-mail was sent
         try:
             with transaction.atomic():
                 user = serializer.save()
@@ -219,8 +207,6 @@ def update_user(request, user_id):
     serializer.save()
     return Response(serializer.data)
 
-# API CMS
-
 def forbidden(detail):
     return Response({"detail": detail}, status=status.HTTP_403_FORBIDDEN)
 
@@ -286,7 +272,7 @@ def page_translate(request, page_id):
     if Page.objects.filter(slug=page.slug, language=language).exists():
         return Response({"detail": f"Une autre page utilise déjà l'adresse /{language}/{page.slug}/."}, status=status.HTTP_400_BAD_REQUEST)
 
-    # La traduction part d'une copie en brouillon, à traduire dans l'éditeur
+    # A translation starts as a draft copy, translated in the editor
     translated = Page.objects.create(
         title=page.title,
         slug=page.slug,
@@ -302,8 +288,6 @@ def page_translate(request, page_id):
     )
     return Response(PageSerializer(translated).data, status=status.HTTP_201_CREATED)
 
-# API des modules installés
-
 MODULE_ROLE_GROUPS = ("Employee", "Reviewer", "Publisher")
 
 def module_data(config, installed, user):
@@ -316,7 +300,6 @@ def module_data(config, installed, user):
         "author": manifest["author"],
         "dependencies": manifest["dependencies"],
         "enabled": installed.enabled,
-        # Ce que l'utilisateur connecté peut faire dans ce module
         "granted": [
             permission["codename"] for permission in manifest["permissions"]
             if has_module_permission(user, manifest["name"], permission["codename"])
@@ -334,7 +317,7 @@ def module_data(config, installed, user):
     return data
 
 def installed_configs():
-    # Modules chargés et enregistrés (après "manage.py migrate")
+    # Modules loaded and registered (after migrate)
     installed = {module.name: module for module in InstalledModule.objects.all()}
     return [(config, installed[config.module_name]) for config in module_configs() if config.manifest and config.module_name in installed]
 
@@ -344,7 +327,7 @@ def installed_modules(request):
     modules = [
         module_data(config, installed, request.user)
         for config, installed in installed_configs()
-        # Un employé ne voit que les modules activés
+        # Employees only see enabled modules
         if installed.enabled or request.user.is_staff
     ]
     return Response(modules)
@@ -368,7 +351,7 @@ def installed_module_detail(request, name):
                 return Response({"detail": f"Activez d'abord : {', '.join(missing)}."}, status=status.HTTP_400_BAD_REQUEST)
         else:
             dependents = [
-                other for other, (other_config, _) in configs.items()
+                other for other, (other_config, _installed) in configs.items()
                 if states[other] and name in other_config.manifest["dependencies"]
             ]
             if dependents:
@@ -377,7 +360,7 @@ def installed_module_detail(request, name):
         installed.save(update_fields=["enabled", "updated_at"])
 
     if "permissions" in request.data:
-        # {"<codename>": ["Employee", ...]} : rôles qui reçoivent chaque permission
+        # {"<codename>": ["Employee", ...]}: roles granted each permission
         roles = request.data["permissions"]
         codenames = {permission["codename"] for permission in config.manifest["permissions"]}
         if not isinstance(roles, dict) or any(
@@ -389,7 +372,7 @@ def installed_module_detail(request, name):
             for codename, groups in roles.items():
                 permission = Permission.objects.get(content_type__app_label=name, content_type__model="module", codename=codename)
                 for group_name in MODULE_ROLE_GROUPS:
-                    group, _ = Group.objects.get_or_create(name=group_name)
+                    group, _created = Group.objects.get_or_create(name=group_name)
                     if group_name in groups:
                         group.permissions.add(permission)
                     else:
@@ -533,10 +516,8 @@ def stats(request):
         return Response({"detail": "Période inconnue : 7, 30 ou 90 jours."}, status=status.HTTP_400_BAD_REQUEST)
     return Response(analytics.dashboard_stats(days))
 
-# Create your views here.
-
 def index(request):
-    # Accueil choisi dans Gestionara : la page, ou sa traduction dans la langue demandée
+    # Home page chosen in Gestionara, or its translation in the requested language
     home_page = SiteIdentity.load().home_page
     if home_page:
         page = home_page.translation_group().filter(language=translation.get_language()).first()
@@ -544,34 +525,38 @@ def index(request):
             return render_cms_page(request, page, home=True)
     return render(request, "voxeling_main/index.html")
 
+CONTACT_MAX_PER_HOUR = 5
+
 def contact(request):
     if request.method == "POST":
         form = ClientContactForm(request.POST)
         if form.is_valid():
-            name = form.cleaned_data["name"]
-            firstname = form.cleaned_data["firstname"]
-            email = form.cleaned_data["email"]
-            telephone = form.cleaned_data["telephone"]
-            company = form.cleaned_data["company"]
-            message = form.cleaned_data["message"]
-
-            data = form.cleaned_data
-            mail = EmailMessage(
-                subject=f"Nouveau message de contact = {data['name']} {data['firstname']}",
-                body=(
-                    f"Nom: {data['name']} {data['firstname']}\n"
-                    f"E-mail : {data['email']}\n"
-                    f"Téléphone : {data['telephone'] or 'Non renseigné'}\n"
-                    f"Entreprise : {data['company'] or 'Non renseigné'}\n"
-                    f"Message : \n{data['message']}"
-                ),
-                to=[settings.CONTACT_EMAIL],
-                reply_to=[data["email"]]
-            )
-            mail.send(fail_silently=False)
-            analytics.record_contact()
-
-            return redirect("success")
+            # Robots are shown the usual confirmation, without anything being sent
+            if form.is_spam():
+                return redirect("success")
+            if security.rate_limited(request, "contact", CONTACT_MAX_PER_HOUR, 60 * 60):
+                form.add_error(None, _("Vous avez déjà envoyé plusieurs messages. Réessayez dans une heure."))
+            else:
+                data = form.cleaned_data
+                mail = EmailMessage(
+                    subject=f"Nouveau message de contact = {data['name']} {data['firstname']}",
+                    body=(
+                        f"Nom: {data['name']} {data['firstname']}\n"
+                        f"E-mail : {data['email']}\n"
+                        f"Téléphone : {data['telephone'] or 'Non renseigné'}\n"
+                        f"Entreprise : {data['company'] or 'Non renseigné'}\n"
+                        f"Message : \n{data['message']}"
+                    ),
+                    to=[settings.CONTACT_EMAIL],
+                    reply_to=[data["email"]]
+                )
+                try:
+                    mail.send(fail_silently=False)
+                except (SMTPException, OSError, ValueError):
+                    form.add_error(None, _("Votre message n'a pas pu être envoyé. Réessayez plus tard."))
+                else:
+                    analytics.record_contact()
+                    return redirect("success")
     else:
         form = ClientContactForm()
 
@@ -589,7 +574,6 @@ def privacy(request):
 def plan(request):
     return render(request, "voxeling_main/plan.html")
 
-# Back-office access
 @login_required(login_url="gestionara-login")
 def gestionara(request, route=None):
     if not (
@@ -611,7 +595,7 @@ def render_cms_page(request, page, preview=False, home=False):
     if any(block["type"] == "contact_form" for block in blocks):
         context["form"] = ClientContactForm()
 
-    # Pour le choix de la langue : les traductions en ligne de cette page
+    # For the language switch: this page's live translations
     request.page_translations = {
         translated.language: translated.get_absolute_url()
         for translated in page.translation_group().exclude(pk=page.pk)
@@ -619,14 +603,14 @@ def render_cms_page(request, page, preview=False, home=False):
     }
     request.page_translations[page.language] = request.path_info
     if home:
-        # Page d'accueil : le choix de langue mène à l'accueil de l'autre langue
+        # On the home page, the language switch leads to the other language's home
         home_urls = {}
         for language in request.page_translations:
             with translation.override(language):
                 home_urls[language] = reverse("index")
         request.page_translations = home_urls
 
-    # La page s'affiche dans sa langue, même en prévisualisation
+    # The page renders in its own language, even in preview
     with translation.override(page.language):
         return render(request, "voxeling_main/cms_page.html", context)
 

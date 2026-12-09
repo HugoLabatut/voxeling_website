@@ -1,19 +1,34 @@
+"""
+-> Gestionara - blocks.py
+-> Page blocks: validation on save and preparation for display
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import json
 import re
 from urllib.parse import parse_qs, urlparse
 
-from .models import Media, Document
+from .models import Media, Document, readable_text_on
 from .modules.contract import BlockError
 from .modules.registry import enabled_module_names, module_blocks
 from .rich_text import clean_rich_text
 
-# Blocs que l'éditeur de pages sait produire et que le site sait afficher
-BLOCK_TYPES = ("heading", "paragraph", "image", "gallery", "button", "contact_form", "columns", "video", "file")
+BLOCK_TYPES = ("heading", "paragraph", "image", "gallery", "button", "contact_form", "columns", "video", "file", "section")
 
-# Ce qu'une colonne peut contenir : pas de colonnes dans des colonnes, ni de formulaire
+# No nested columns and no form in a column
 COLUMN_BLOCK_TYPES = ("heading", "paragraph", "image", "gallery", "button", "video", "file")
 COLUMN_COUNTS = (2, 3)
 COLUMN_MAX_BLOCKS = 20
+
+# No nested sections
+SECTION_BLOCK_TYPES = tuple(block_type for block_type in BLOCK_TYPES if block_type != "section")
+SECTION_MAX_BLOCKS = 30
+# boxed: page width; full: full-width background, centered content; bleed: background and content edge to edge
+SECTION_WIDTHS = ("boxed", "full", "bleed")
+SECTION_PADDINGS = ("none", "small", "medium", "large")
+SECTION_TEXTS = ("auto", "light", "dark")
+SECTION_MAX_OVERLAY = 80
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 VIMEO_ID = re.compile(r"^[0-9]{1,12}$")
@@ -22,23 +37,21 @@ ALLOWED_URL_SCHEMES = ("http", "https", "mailto", "tel")
 
 GALLERY_MAX_IMAGES = 30
 
-# Texte enrichi : longueur du HTML gardé, et du texte visible
 RICH_TEXT_MAX_HTML = 30_000
 RICH_TEXT_MAX_TEXT = 10_000
 
 IMAGE_ALIGNS = ("left", "center", "right")
 
-# Galerie en carrousel : une image à la fois, défilement automatique facultatif
 GALLERY_LAYOUTS = ("grid", "carousel")
 CAROUSEL_MIN_INTERVAL = 2
 CAROUSEL_MAX_INTERVAL = 15
 CAROUSEL_DEFAULT_INTERVAL = 5
 
-# Données d'un bloc de module dont le module est désactivé ou retiré : gardées telles quelles
+# Data of a block whose module is disabled or removed: kept as is
 MODULE_BLOCK_MAX_SIZE = 20_000
 
 def is_safe_url(url):
-    # Lien interne ("/contact/") ou externe sûr : jamais de javascript:
+    # Internal ("/contact/") or safe external link: never javascript:
     if url.startswith("/") and not url.startswith("//"):
         return True
     return urlparse(url).scheme in ALLOWED_URL_SCHEMES
@@ -75,7 +88,7 @@ def clean_paragraph_html(value):
     return html
 
 def clean_gallery_captions(captions, media):
-    # Description de chaque image : { "<id du média>": "texte" }, seulement pour les images de la galerie
+    # { "<media id>": "caption" }, only for images of the gallery
     if not isinstance(captions, dict):
         raise BlockError("Descriptions de la galerie invalides.")
     cleaned = {}
@@ -91,7 +104,7 @@ def clean_gallery_captions(captions, media):
     return cleaned
 
 def clean_gallery_layout(block):
-    # Grille sans réglage (galeries d'avant la v0.9) ; carrousel avec ses options
+    # Grid without settings (pre-0.9 galleries); carousel with its options
     layout = block.get("layout", "grid")
     if layout not in GALLERY_LAYOUTS:
         raise BlockError("Une galerie s'affiche en grille ou en carrousel.")
@@ -114,7 +127,6 @@ IMAGE_MIN_WIDTH = 10
 IMAGE_MAX_WIDTH = 100
 
 def clean_image_width(value):
-    # Largeur de l'image en pourcentage de la place disponible
     if not isinstance(value, int) or isinstance(value, bool) or not IMAGE_MIN_WIDTH <= value <= IMAGE_MAX_WIDTH:
         raise BlockError(f"La largeur d'une image va de {IMAGE_MIN_WIDTH} à {IMAGE_MAX_WIDTH} %.")
     return value
@@ -125,7 +137,7 @@ def clean_document_id(value):
     return value
 
 def parse_video(url):
-    # Renvoie (plateforme, identifiant) pour une vidéo YouTube ou Vimeo, sinon None
+    # (platform, id) for a YouTube or Vimeo video, else None
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         return None
@@ -153,7 +165,7 @@ def parse_video(url):
     return None
 
 def video_links(provider, video_id):
-    # Lecteurs sans cookie de suivi, chargés seulement après le clic du visiteur
+    # Privacy-friendly players, loaded only after the visitor clicks
     if provider == "youtube":
         return {
             "provider_name": "YouTube",
@@ -174,10 +186,11 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
     block_id = str(block.get("id", ""))[:64]
 
     if block_type in BLOCK_TYPES and block_type not in allowed_types:
-        raise BlockError("Ce bloc ne peut pas être placé dans une colonne.")
+        where = "une section" if allowed_types is SECTION_BLOCK_TYPES else "une colonne"
+        raise BlockError(f"Ce bloc ne peut pas être placé dans {where}.")
 
     if isinstance(block_type, str) and "." in block_type:
-        return clean_module_block(block, block_id, in_column=allowed_types is not BLOCK_TYPES)
+        return clean_module_block(block, block_id, in_column=allowed_types is COLUMN_BLOCK_TYPES)
 
     if block_type == "heading":
         level = block.get("level", 2)
@@ -186,7 +199,7 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
         return {"id": block_id, "type": "heading", "level": level, "text": clean_text(block, "text", 255)}
 
     if block_type == "paragraph":
-        # Avant la v0.9, un texte est brut ; depuis, il est en HTML (format "html")
+        # Plain text before 0.9, HTML since (format "html")
         if block.get("format") == "html":
             return {"id": block_id, "type": "paragraph", "format": "html", "text": clean_paragraph_html(block.get("text", ""))}
         return {"id": block_id, "type": "paragraph", "text": clean_text(block, "text", 10000)}
@@ -198,10 +211,9 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
             "media": clean_media_id(block.get("media")),
             "caption": clean_text(block, "caption", 255, required=False)
         }
-        # Sans largeur (images d'avant la v0.6), l'image garde sa taille naturelle
+        # Without a width (pre-0.6 images), the image keeps its natural size
         if block.get("width") is not None:
             cleaned["width"] = clean_image_width(block["width"])
-        # Ancrage d'une image plus étroite que la page ; à gauche sans réglage
         align = block.get("align", "left")
         if align not in IMAGE_ALIGNS:
             raise BlockError("Une image s'ancre à gauche, au centre ou à droite.")
@@ -246,6 +258,9 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
                 raise BlockError(f"colonne {number} : {error}")
         return {"id": block_id, "type": "columns", "columns": cleaned}
 
+    if block_type == "section":
+        return clean_section(block, block_id)
+
     if block_type == "video":
         url = clean_text(block, "url", 500)
         if parse_video(url) is None:
@@ -262,15 +277,74 @@ def clean_block(block, allowed_types=BLOCK_TYPES):
 
     raise BlockError(f"Type de bloc inconnu : {block_type}.")
 
+def clean_section(block, block_id):
+    children = block.get("blocks", [])
+    if not isinstance(children, list) or len(children) > SECTION_MAX_BLOCKS:
+        raise BlockError(f"Une section contient au plus {SECTION_MAX_BLOCKS} blocs.")
+    cleaned_children = []
+    for number, child in enumerate(children, start=1):
+        try:
+            cleaned_children.append(clean_block(child, SECTION_BLOCK_TYPES))
+        except BlockError as error:
+            raise BlockError(f"section, bloc {number} : {error}")
+    cleaned = {"id": block_id, "type": "section", "blocks": cleaned_children}
+
+    # Default settings are not stored
+    width = block.get("width", "boxed")
+    if width not in SECTION_WIDTHS:
+        raise BlockError("Une section prend la largeur de la page, ou toute la largeur de l'écran.")
+    if width != "boxed":
+        cleaned["width"] = width
+
+    background = block.get("background")
+    if background is not None:
+        if not isinstance(background, str) or not HEX_COLOR.match(background):
+            raise BlockError("La couleur de fond d'une section s'écrit #RRGGBB.")
+        cleaned["background"] = background.lower()
+
+    if block.get("background_media") is not None:
+        cleaned["background_media"] = clean_media_id(block["background_media"])
+        overlay = block.get("overlay", 0)
+        if not isinstance(overlay, int) or isinstance(overlay, bool) or not 0 <= overlay <= SECTION_MAX_OVERLAY:
+            raise BlockError(f"Le voile sur l'image de fond va de 0 à {SECTION_MAX_OVERLAY} %.")
+        if overlay:
+            cleaned["overlay"] = overlay
+
+    text = block.get("text", "auto")
+    if text not in SECTION_TEXTS:
+        raise BlockError("Le texte d'une section est automatique, clair ou foncé.")
+    if text != "auto":
+        cleaned["text"] = text
+
+    padding = block.get("padding", "medium")
+    if padding not in SECTION_PADDINGS:
+        raise BlockError("Espacement de section invalide.")
+    if padding != "medium":
+        cleaned["padding"] = padding
+    return cleaned
+
+def section_text_color(block, has_image):
+    # Chosen color, else the most readable on the background, else light on a veiled image
+    text = block.get("text", "auto")
+    if text == "light":
+        return "#ffffff"
+    if text == "dark":
+        return "#000000"
+    if block.get("background"):
+        return readable_text_on(block["background"])
+    if has_image and block.get("overlay", 0) >= 30:
+        return "#ffffff"
+    return ""
+
 def clean_module_block(block, block_id, in_column):
-    # Bloc "<module>.<bloc>" : le module vérifie ses propres données
+    # "<module>.<block>": the module validates its own data
     data = block.get("data", {})
     if not isinstance(data, dict):
         raise BlockError("Bloc de module invalide.")
 
     found = module_blocks().get(block["type"])
     if found is None or found[0] not in enabled_module_names():
-        # Module désactivé ou retiré : le bloc reste dans la page, invisible, et revient avec le module
+        # Disabled or removed module: the block stays in the page, hidden, and returns with the module
         if len(json.dumps(data)) > MODULE_BLOCK_MAX_SIZE:
             raise BlockError("Les données de ce bloc sont trop volumineuses.")
         return {"id": block_id, "type": block["type"], "data": data}
@@ -305,12 +379,13 @@ def clean_blocks(blocks):
     return cleaned
 
 def walk_blocks(blocks):
-    # Tous les blocs, y compris ceux rangés dans des colonnes
     for block in blocks:
         yield block
         if block["type"] == "columns":
             for column in block["columns"]:
                 yield from walk_blocks(column)
+        elif block["type"] == "section":
+            yield from walk_blocks(block["blocks"])
 
 def used_ids(blocks, kind):
     ids = set()
@@ -319,6 +394,8 @@ def used_ids(blocks, kind):
             ids.add(block["media"])
         elif kind == "media" and block["type"] == "gallery":
             ids.update(block["media"])
+        elif kind == "media" and block["type"] == "section" and block.get("background_media"):
+            ids.add(block["background_media"])
         elif kind == "document" and block["type"] == "file":
             ids.add(block["document"])
     return ids
@@ -337,7 +414,7 @@ def display_module_block(block, enabled):
     return {**block, "module": module, "data": data, "module_template": module_block.template}
 
 def display_block(block, media, documents, enabled=frozenset()):
-    # Bloc prêt pour le gabarit, ou None s'il n'a plus rien à afficher
+    # Block ready for the template, or None if there's nothing left to show
     if "." in block["type"]:
         return display_module_block(block, enabled)
     if block["type"] == "image":
@@ -353,12 +430,12 @@ def display_block(block, media, documents, enabled=frozenset()):
         ]
         if not items:
             return None
-        # Identifiant HTML du carrousel : les commandes Bootstrap le visent avec un sélecteur CSS
+        # Bootstrap controls target the carousel with a CSS selector
         dom_id = "cms-carousel-" + re.sub(r"[^A-Za-z0-9_-]", "", block["id"])
         return {**block, "items": items, "dom_id": dom_id, "interval_ms": block.get("interval", CAROUSEL_DEFAULT_INTERVAL) * 1000}
 
     if block["type"] == "paragraph" and block.get("format") == "html":
-        # Nettoyé à l'enregistrement ; nettoyé encore ici, au cas où le contenu viendrait d'ailleurs
+        # Cleaned on save; cleaned again in case the content came from elsewhere
         html, _ = clean_rich_text(block["text"], is_safe_url)
         return {**block, "html": html}
 
@@ -371,6 +448,19 @@ def display_block(block, media, documents, enabled=frozenset()):
         video = parse_video(block["url"])
         return {**block, **video_links(*video)} if video else None
 
+    if block["type"] == "section":
+        image = media.get(block.get("background_media"))
+        children = [child for child in (display_block(child, media, documents, enabled) for child in block["blocks"]) if child]
+        return {
+            **block,
+            "blocks": children,
+            "width": block.get("width", "boxed"),
+            "padding": block.get("padding", "medium"),
+            "background_image": image,
+            "overlay_ratio": f"{block.get('overlay', 0) / 100:.2f}" if image else "",
+            "text_color": section_text_color(block, image is not None),
+        }
+
     if block["type"] == "columns":
         columns = [
             [child for child in (display_block(child, media, documents, enabled) for child in column) if child]
@@ -381,7 +471,7 @@ def display_block(block, media, documents, enabled=frozenset()):
     return block
 
 def blocks_for_display(blocks):
-    # Remplace les identifiants d'images et de documents par les objets (une requête chacun)
+    # Swaps image and document ids for objects (one query each)
     media = Media.objects.in_bulk(used_ids(blocks, "media"))
     documents = Document.objects.in_bulk(used_ids(blocks, "document"))
     has_module_blocks = any("." in block["type"] for block in walk_blocks(blocks))

@@ -1,6 +1,12 @@
+"""
+-> Gestionara - registry.py
+-> Installed modules registry
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.apps import apps
 
-# Modules installés (présents dans GESTIONARA_MODULES) et état de chacun en base
+# Modules listed in GESTIONARA_MODULES, with their state in the database
 
 def module_configs():
     return [config for config in apps.get_app_configs() if getattr(config, "is_gestionara_module", False)]
@@ -20,7 +26,7 @@ def is_enabled(name):
     return name in enabled_module_names()
 
 def module_blocks():
-    # Tous les blocs déclarés par les modules installés, par type complet "<module>.<bloc>"
+    # Keyed by full type "<module>.<block>"
     return {
         f"{config.module_name}.{block.name}": (config.module_name, block)
         for config in module_configs()

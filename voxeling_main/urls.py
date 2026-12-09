@@ -1,9 +1,15 @@
+"""
+-> Gestionara - urls.py
+-> Site, back office and API URLs
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.urls import path
 from . import views
 from django.contrib.auth import views as auth_views
 from .invoicing.urls import urlpatterns as invoicing_urlpatterns
 
-# Pages du site : une adresse par langue (/contact/, /en/contact/), voir voxeling_website/urls.py
+# One URL per language (/contact/, /en/contact/), see voxeling_website/urls.py
 site_urlpatterns = [
     path('', views.index, name="index"),
     path('contact/', views.contact, name="contact"),
@@ -12,11 +18,10 @@ site_urlpatterns = [
     path('privacy/', views.privacy, name="privacy"),
     path('plan/', views.plan, name="plan"),
 
-    # Pages du CMS : toujours en dernier, après les adresses fixes du site
+    # CMS pages: always last, after the fixed URLs
     path('<slug:slug>/', views.cms_page, name="cms-page"),
 ]
 
-# Gestionara et son API : une seule adresse
 urlpatterns = [
     path("api/gestionara/me/", views.current_user, name="gestionara-current-user"),
     path("api/gestionara/me/password/", views.change_password, name="gestionara-change-password"),
@@ -44,7 +49,7 @@ urlpatterns = [
     path(
         "gestionara/set-password/<uidb64>/<token>/",
         auth_views.PasswordResetConfirmView.as_view(
-            template_name="registration/password_reset_confirm.html",
+            template_name="gestionara/set_password.html",
             success_url="/gestionara/login/",
         ),
         name="gestionara-set-password"

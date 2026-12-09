@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tests_editor.py
+-> Tests: page editor blocks and custom code
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.urls import reverse
 from django.utils import translation
 
@@ -64,7 +70,7 @@ class BlockOptionsTests(CmsTestCase):
     def test_image_alignment(self):
         cleaned = clean_blocks([{"id": "a", "type": "image", "media": self.media.pk, "caption": "", "width": 50, "align": "center"}])
         self.assertEqual(cleaned[0]["align"], "center")
-        # À gauche, la valeur par défaut, n'est pas enregistrée
+        # Left, the default, isn't stored
         cleaned = clean_blocks([{"id": "a", "type": "image", "media": self.media.pk, "caption": "", "align": "left"}])
         self.assertNotIn("align", cleaned[0])
         with self.assertRaisesMessage(BlockError, "s'ancre"):
@@ -93,7 +99,7 @@ class BlockOptionsTests(CmsTestCase):
         media = [self.media.pk, self.other.pk]
         cleaned = clean_blocks([{"id": "a", "type": "gallery", "media": media, "layout": "carousel", "autoplay": True, "interval": 8}])
         self.assertEqual(cleaned[0], {"id": "a", "type": "gallery", "media": media, "layout": "carousel", "autoplay": True, "interval": 8})
-        # En grille, les réglages du carrousel ne sont pas gardés
+        # In grid mode, carousel settings aren't kept
         cleaned = clean_blocks([{"id": "a", "type": "gallery", "media": media, "layout": "grid", "autoplay": True}])
         self.assertEqual(cleaned[0], {"id": "a", "type": "gallery", "media": media})
         for bad in ({"layout": "mosaique"}, {"layout": "carousel", "interval": 1}, {"layout": "carousel", "interval": 16}, {"layout": "carousel", "autoplay": "oui"}):
@@ -112,7 +118,7 @@ class BlockOptionsTests(CmsTestCase):
         self.assertContains(response, 'data-bs-target="#cms-carousel-1b2-cx"', count=4)
         self.assertContains(response, 'data-bs-ride="carousel" data-bs-interval="4000"')
         self.assertContains(response, "<figcaption>Le jardin</figcaption>", html=True)
-        # Une seule image : ni flèches ni repères, pas de défilement
+        # A single image: no arrows, no indicators, no autoplay
         self.assertContains(response, 'id="cms-carousel-b" class="carousel slide cms-carousel" data-bs-interval="false"')
         self.assertContains(response, 'data-bs-slide="prev"', count=1)
 
@@ -193,3 +199,53 @@ class CustomCodeTests(CmsTestCase):
         response = self.client.get(reverse("cms-page", kwargs={"slug": "nos-gites"}))
         self.assertNotContains(response, "<style></style>")
         self.assertNotContains(response, "<script></script>")
+
+class SectionBlockTests(CmsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.media = Media.objects.create(file=image_file(), alt="Façade", original_name="photo.png", size=1)
+
+    def section(self, **fields):
+        return {"id": "s", "type": "section", "blocks": [{"id": "t", "type": "heading", "level": 2, "text": "Nos gîtes"}], **fields}
+
+    def test_defaults_are_not_stored(self):
+        cleaned = clean_blocks([self.section(width="boxed", text="auto", padding="medium")])
+        self.assertEqual(cleaned[0], {"id": "s", "type": "section", "blocks": [{"id": "t", "type": "heading", "level": 2, "text": "Nos gîtes"}]})
+
+    def test_options_are_checked(self):
+        cleaned = clean_blocks([self.section(width="bleed", background="#1371FF", background_media=self.media.pk, overlay=40, text="light", padding="large")])
+        self.assertEqual(cleaned[0]["width"], "bleed")
+        self.assertEqual(cleaned[0]["background"], "#1371ff")
+        self.assertEqual(cleaned[0]["overlay"], 40)
+        for bad in ({"width": "max"}, {"background": "red"}, {"background": "#123"}, {"background_media": self.media.pk, "overlay": 90}, {"text": "bleu"}, {"padding": "xl"}):
+            with self.assertRaises(BlockError, msg=bad):
+                clean_blocks([self.section(**bad)])
+
+    def test_section_contents(self):
+        # Columns and form inside a section: yes; nested section: no
+        inner = [{"id": "c", "type": "columns", "columns": [[{"id": "p", "type": "paragraph", "text": "a"}], []]}, {"id": "f", "type": "contact_form"}]
+        self.assertEqual(len(clean_blocks([{"id": "s", "type": "section", "blocks": inner}])[0]["blocks"]), 2)
+        with self.assertRaisesMessage(BlockError, "dans une section"):
+            clean_blocks([{"id": "s", "type": "section", "blocks": [{"id": "s2", "type": "section", "blocks": []}]}])
+        with self.assertRaisesMessage(BlockError, "dans une colonne"):
+            clean_blocks([{"id": "s", "type": "section", "blocks": [{"id": "c", "type": "columns", "columns": [[{"id": "f", "type": "contact_form"}], []]}]}])
+
+    def test_background_image_must_exist(self):
+        with self.assertRaisesMessage(BlockError, "n'existent plus"):
+            clean_blocks([self.section(background_media=999)])
+
+    def test_public_rendering(self):
+        translation.activate("fr")
+        self.addCleanup(translation.deactivate)
+        self.create_page(status=Page.Status.PUBLISHED, content=[
+            self.section(width="full", background="#ffffff", padding="large"),
+            self.section(width="bleed", background_media=self.media.pk, overlay=50),
+        ])
+        response = self.client.get(reverse("cms-page", kwargs={"slug": "nos-gites"}))
+        self.assertContains(response, "cms-section cms-section-full cms-section-padding-large cms-section-filled")
+        # Dark text on white, light text on a veiled image
+        self.assertContains(response, "--cms-section-background: #ffffff;--cms-section-text: #000000;")
+        self.assertContains(response, "--cms-section-text: #ffffff;--cms-section-image: url(")
+        self.assertContains(response, "--cms-section-overlay: 0.50;")
+        self.assertContains(response, 'class="cms-section-inner container"')
+        self.assertContains(response, "<h2>Nos gîtes</h2>", count=2, html=True)

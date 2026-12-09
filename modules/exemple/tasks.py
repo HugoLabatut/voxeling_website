@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tasks.py
+-> Example module: scheduled tasks
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from datetime import timedelta
 
 from django.utils import timezone

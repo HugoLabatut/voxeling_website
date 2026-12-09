@@ -7,7 +7,7 @@
 {% block og_title %}{{ page.seo_title|default:page.title }}{% endblock %}
 {% block og_description %}{% if page.seo_description %}{{ page.seo_description }}{% else %}{{ site_identity.description|default:site_style.site_name }}{% endif %}{% endblock %}
 
-{# Code personnalisé de la page, écrit par un administrateur (vérifié dans PageSerializer) #}
+{# Page custom code, written by an admin (checked in PageSerializer) #}
 {% block extra_head %}{% if page.custom_css %}<style>{{ page.custom_css|safe }}</style>{% endif %}{% endblock %}
 {% block extra_scripts %}{% if page.custom_js %}<script>{{ page.custom_js|safe }}</script>{% endif %}{% endblock %}
 

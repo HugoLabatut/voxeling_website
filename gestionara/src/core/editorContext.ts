@@ -1,9 +1,14 @@
+/**
+-> Gestionara - editorContext.ts
+-> Context shared by every block of the page editor
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { createContext, useContext } from 'react';
 import type { Block } from './repositories/PageRepository';
 import type { MediaItem } from './repositories/MediaRepository';
 import type { DocumentItem } from './repositories/DocumentRepository';
 
-// Ce que tous les blocs du canevas partagent, y compris ceux rangés dans des colonnes
 export type EditorContextValue = {
     media: MediaItem[];
     documents: DocumentItem[];

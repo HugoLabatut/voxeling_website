@@ -1,3 +1,9 @@
+/**
+-> Gestionara - AddPageWdw.tsx
+-> Dialog to create a page
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import PageRepository, { type PageDetail } from "../core/repositories/PageRepository";
 import { CircleX } from "lucide-react";
 import { useState, type SubmitEvent } from 'react';

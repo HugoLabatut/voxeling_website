@@ -1,3 +1,9 @@
+/**
+-> Gestionara - ReceivedInvoicesPage.tsx
+-> Supplier invoices received by the platform
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Invoicing.css';
 import { FileText, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -6,7 +12,7 @@ import { formatDate, formatMoney, openDocument } from '../core/invoicing';
 import InvoicingTabs from '../components/InvoicingTabs';
 import { useTranslation } from '../core/i18n';
 
-// Statuts des factures fournisseurs, tels que la plateforme les nomme
+// Statuses as the platform names them
 const RECEIVED_STATUS_LABELS: Record<string, string> = {
     to_review: 'À vérifier',
     to_approve: 'À approuver',
@@ -19,7 +25,6 @@ const RECEIVED_STATUS_LABELS: Record<string, string> = {
     discarded: 'Écartée',
 };
 
-// Factures reçues des fournisseurs par la plateforme agréée
 export default function ReceivedInvoicesPage() {
     const { t, locale } = useTranslation();
     const [received, setReceived] = useState<ReceivedInvoice[] | null>(null);

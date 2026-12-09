@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 15:18+0000\n"
+"POT-Creation-Date: 2026-12-09 10:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14,6 +14,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: modules/exemple/templates/exemple/annonces.html:4
+#: modules/exemple/templates/exemple/annonces.html:7
+msgid "Annonces"
+msgstr ""
+
+#: modules/exemple/templates/exemple/annonces.html:13
+msgid "Aucune annonce pour le moment."
+msgstr ""
 
 #: templates/footer.html:11 voxeling_main/templates/voxeling_main/plan.html:13
 msgid "Mentions légales"
@@ -45,29 +54,41 @@ msgstr "Home"
 msgid "Langue du site"
 msgstr "Site language"
 
-#: voxeling_main/forms.py:7
+#: voxeling_main/forms.py:26
 msgid "Nom *"
 msgstr "Last name *"
 
-#: voxeling_main/forms.py:12
+#: voxeling_main/forms.py:31
 msgid "Prénom *"
 msgstr "First name *"
 
-#: voxeling_main/forms.py:17
+#: voxeling_main/forms.py:36
 msgid "Adresse E-Mail *"
 msgstr "Email address *"
 
-#: voxeling_main/forms.py:23
+#: voxeling_main/forms.py:42
 msgid "Numéro de téléphone"
 msgstr "Phone number"
 
-#: voxeling_main/forms.py:28
+#: voxeling_main/forms.py:47
 msgid "Entreprise ou organisation"
 msgstr "Company or organisation"
 
-#: voxeling_main/forms.py:34
+#: voxeling_main/forms.py:53
 msgid "Votre message (1000 caractères maximum) *"
 msgstr "Your message (1000 characters maximum) *"
+
+#: voxeling_main/forms.py:59
+msgid "Ne pas remplir ce champ"
+msgstr "Leave this field empty"
+
+#: voxeling_main/forms.py:75
+msgid "Le formulaire a expiré : envoyez-le à nouveau."
+msgstr "The form has expired: please send it again."
+
+#: voxeling_main/forms.py:77
+msgid "Envoi trop rapide : vérifiez votre message puis envoyez-le à nouveau."
+msgstr "Sent too quickly: check your message, then send it again."
 
 #: voxeling_main/templates/voxeling_main/cms_block.html:15
 msgid "carrousel"
@@ -144,7 +165,7 @@ msgstr ""
 msgid "Les champs accompagnés d'une astérisque (*) sont obligatoires."
 msgstr "Fields marked with an asterisk (*) are required."
 
-#: voxeling_main/templates/voxeling_main/contact_form.html:56
+#: voxeling_main/templates/voxeling_main/contact_form.html:67
 msgid "Envoyer"
 msgstr "Send"
 
@@ -171,6 +192,14 @@ msgstr ""
 #: voxeling_main/templates/voxeling_main/success.html:11
 msgid "Retour à la page d'accueil"
 msgstr "Back to the home page"
+
+#: voxeling_main/views.py:538
+msgid "Vous avez déjà envoyé plusieurs messages. Réessayez dans une heure."
+msgstr "You have already sent several messages. Please try again in an hour."
+
+#: voxeling_main/views.py:556
+msgid "Votre message n'a pas pu être envoyé. Réessayez plus tard."
+msgstr "Your message could not be sent. Please try again later."
 
 #~ msgid "Créateur d'environnement numérique"
 #~ msgstr "Digital environment designer"

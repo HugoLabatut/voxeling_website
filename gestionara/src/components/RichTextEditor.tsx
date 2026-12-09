@@ -1,3 +1,9 @@
+/**
+-> Gestionara - RichTextEditor.tsx
+-> Rich text field and its formatting toolbar
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Bold, Italic, Link, List, ListOrdered, RemoveFormatting, Strikethrough, Underline, Unlink, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type FocusEvent } from 'react';
 import { isSafeLink } from '../core/blocks';
@@ -7,12 +13,11 @@ type RichTextEditorProps = {
     onChange: (html: string) => void;
 }
 
-// Zone de texte mise en forme sur place ; le serveur ne garde que les balises autorisées
 export default function RichTextEditor({ html, onChange }: RichTextEditorProps) {
     const editableRef = useRef<HTMLDivElement>(null);
 
-    // Le contenu ne vient du parent qu'au chargement ou après un changement venu d'ailleurs :
-    // le réécrire à chaque frappe ferait sauter le curseur
+    // Content comes from the parent only on load or after an outside change:
+    // rewriting it on every keystroke would move the caret
     useEffect(() => {
         const editable = editableRef.current;
         if (editable && editable.innerHTML !== html) {
@@ -25,22 +30,22 @@ export default function RichTextEditor({ html, onChange }: RichTextEditorProps) 
         if (!editable) {
             return;
         }
-        // Zone vidée : les navigateurs y laissent souvent un <br>
+        // Browsers often leave a <br> in an emptied field
         onChange(editable.textContent?.trim() ? editable.innerHTML : '');
     }
 
     function handleFocus(event: FocusEvent<HTMLDivElement>) {
-        // Page verrouillée (fieldset désactivé) : la zone ne se modifie pas
+        // Locked page (disabled fieldset): read only
         if (event.currentTarget.closest('fieldset:disabled')) {
             event.currentTarget.blur();
             return;
         }
-        // Entrée crée un paragraphe (<p>) plutôt qu'un <div>, et la mise en forme reste en balises
+        // Enter creates <p> rather than <div>, and formatting stays as tags
         document.execCommand('defaultParagraphSeparator', false, 'p');
         document.execCommand('styleWithCSS', false, 'false');
     }
 
-    // Un texte collé arrive sans sa mise en forme d'origine (polices, couleurs, tableaux...)
+    // Pasted text drops its original formatting (fonts, colors, tables...)
     function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
         event.preventDefault();
         document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
@@ -78,11 +83,9 @@ const FORMAT_COMMANDS: Command[] = [
     { command: 'insertOrderedList', label: 'Liste numérotée', icon: ListOrdered },
 ];
 
-// Barre de mise en forme du bloc Texte sélectionné
 export function RichTextToolbar() {
     const [, setSelectionVersion] = useState(0);
 
-    // L'état des boutons (gras actif...) suit le curseur
     useEffect(() => {
         const refresh = () => setSelectionVersion((version) => version + 1);
         document.addEventListener('selectionchange', refresh);
@@ -114,7 +117,7 @@ export function RichTextToolbar() {
     }
 
     return (
-        // Les boutons ne prennent pas le focus : la sélection reste dans le texte
+        // Buttons don't take focus, so the selection stays in the text
         <span className="rich-text-toolbar" role="toolbar" aria-label="Mise en forme du texte" onMouseDown={(event) => event.preventDefault()}>
             {FORMAT_COMMANDS.map(({ command, label, icon: Icon }) => (
                 <button

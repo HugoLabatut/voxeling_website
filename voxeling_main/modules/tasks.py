@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tasks.py
+-> Runs the scheduled tasks of modules
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import logging
 import traceback
 
@@ -8,7 +14,7 @@ from .registry import enabled_module_names, module_configs
 logger = logging.getLogger(__name__)
 
 def run_due_tasks(now=None):
-    # Lance les tâches des modules activés dont l'heure est venue ; une tâche en échec n'arrête pas les autres
+    # A failing task doesn't stop the others
     from voxeling_main.models import ModuleTaskRun
 
     now = now or timezone.now()
@@ -22,7 +28,7 @@ def run_due_tasks(now=None):
             run, _ = ModuleTaskRun.objects.get_or_create(module=config.module_name, task=task.name)
             if run.last_run and run.last_run + task.every > now:
                 continue
-            # Réserve la tâche : si un autre lancement l'a déjà prise, on passe
+            # Claims the task; skip if another run already took it
             claimed = ModuleTaskRun.objects.filter(pk=run.pk, last_run=run.last_run).update(last_run=now)
             if not claimed:
                 continue

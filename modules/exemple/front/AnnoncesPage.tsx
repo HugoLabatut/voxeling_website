@@ -1,3 +1,9 @@
+/**
+-> Gestionara - AnnoncesPage.tsx
+-> Example module: announcements management page
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { PlusCircle, Trash } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { moduleApi, useTranslation } from '@gestionara/sdk';
@@ -5,7 +11,6 @@ import type { Annonce } from './types';
 
 const api = moduleApi('exemple');
 
-// Page du module dans Gestionara : /gestionara/modules/exemple/
 export default function AnnoncesPage() {
     const { t, locale } = useTranslation();
     const [annonces, setAnnonces] = useState<Annonce[]>([]);

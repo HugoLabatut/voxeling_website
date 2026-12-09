@@ -1,3 +1,9 @@
+"""
+-> Gestionara - modules.py
+-> Command: module management and scheduled tasks
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.core.management.base import BaseCommand, CommandError
 
 from voxeling_main.modules.registry import get_module, module_configs

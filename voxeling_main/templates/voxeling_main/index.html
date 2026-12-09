@@ -3,7 +3,7 @@
 
 {% block title %}{{ site_style.site_name }} - {% translate "Accueil" %}{% endblock %}
 
-{# Accueil par défaut : une page du CMS peut le remplacer (Gestionara, « Identité du site ») #}
+{# Default home page: a CMS page can replace it (site identity in Gestionara) #}
 {% block maincontent %}
     <div class="d-flex align-items-center gap-3 apparition">
         {% if site_style.logo %}<img width="120" src="{{ site_style.logo.file.url }}" alt="" />{% endif %}

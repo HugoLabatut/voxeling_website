@@ -1,3 +1,9 @@
+/**
+-> Gestionara - api.tsx
+-> API calls with the session and CSRF token
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 type ApiErrorBody = {
     detail?: string;
     [field: string]: unknown;
@@ -10,7 +16,7 @@ export function getCsrfToken(): string {
         ?.split('=')[1] ?? '';
 }
 
-// Transforme une erreur Django REST Framework en message lisible
+// Turns a Django REST Framework error into a readable message
 function formatApiError(status: number, body: ApiErrorBody | null): string {
     if (!body) {
         return `Erreur HTTP ${status}`;

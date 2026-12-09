@@ -1,3 +1,9 @@
+/**
+-> Gestionara - MediaPickerWdw.tsx
+-> Dialog to pick images from the media library
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { CircleX } from "lucide-react";
 import { useEffect, useState } from 'react';
 import MediaRepository, { type MediaItem } from "../core/repositories/MediaRepository";

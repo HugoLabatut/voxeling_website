@@ -1,3 +1,9 @@
+"""
+-> Gestionara - gestionara.py
+-> Command: install and check a Gestionara site
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import tempfile
 from pathlib import Path
 
@@ -16,10 +22,10 @@ from voxeling_main.invoicing.crypto import encryption_ready
 from voxeling_main.models import SiteIdentity, SiteStyle
 from voxeling_main.version import GESTIONARA_VERSION
 
-# Groupes des rôles de Gestionara (voir README, « Rôles du CMS »)
+# Role groups (see README)
 ROLE_GROUPS = ("Employee", "Reviewer", "Publisher")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
-# Redirection HTTPS faite par nginx (deploy/nginx.conf), pas par Django
+# HTTPS redirect is done by nginx (deploy/nginx.conf), not Django
 IGNORED_DJANGO_CHECKS = {"security.W008"}
 
 OK, WARNING, ERROR = "ok", "warning", "error"
@@ -41,7 +47,7 @@ class Command(BaseCommand):
             self.install(options["site_name"].strip(), interactive=not options["no_input"])
         self.doctor(smtp=options.get("smtp", False))
 
-    # Installation : chaque étape ne fait rien si elle est déjà faite
+    # Each install step does nothing if already done
 
     def install(self, site_name, interactive):
         self.stdout.write(f"Installation de Gestionara {GESTIONARA_VERSION}")
@@ -78,8 +84,6 @@ class Command(BaseCommand):
             call_command("collectstatic", interactive=False, verbosity=0)
         self.stdout.write("")
 
-    # Vérification
-
     def doctor(self, smtp=False):
         results = []
         for check in (
@@ -89,6 +93,7 @@ class Command(BaseCommand):
             self.check_database,
             self.check_front,
             self.check_folders,
+            self.check_theme,
             self.check_email,
             self.check_invoicing,
             self.check_site,
@@ -166,6 +171,17 @@ class Command(BaseCommand):
             results.append((OK, f"Médiathèque dans {media_root}."))
         return results
 
+    def check_theme(self):
+        theme = settings.GESTIONARA_THEME_DIR
+        if theme is None:
+            return [(OK, "Pages de connexion : design par défaut.")]
+        if not theme.is_dir():
+            return [(ERROR, f"GESTIONARA_THEME_DIR : le dossier {theme} n'existe pas.")]
+        found = [name for name in ("templates", "static") if (theme / name).is_dir()]
+        if not found:
+            return [(WARNING, f"GESTIONARA_THEME_DIR : {theme} ne contient ni templates/ ni static/.")]
+        return [(OK, f"Thème de l'installation : {theme} ({', '.join(found)}).")]
+
     def check_email(self):
         mailer = settings.MAILERS.get("default", {})
         smtp_host = mailer.get("OPTIONS", {}).get("host") if mailer.get("BACKEND", "").endswith("smtp.EmailBackend") else "local"
@@ -207,7 +223,7 @@ class Command(BaseCommand):
         return results
 
     def check_django(self):
-        # Vérifications de déploiement de Django (cookies sécurisés, HSTS...)
+        # Django deployment checks (secure cookies, HSTS...)
         if settings.DEBUG:
             return []
         messages = [

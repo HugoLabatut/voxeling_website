@@ -1,3 +1,9 @@
+/**
+-> Gestionara - TranslatePageWdw.tsx
+-> Dialog to translate a page into another language
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import PageRepository, { type PageDetail, type PageSummary } from "../core/repositories/PageRepository";
 import type { LanguageOption } from "../core/repositories/SiteRepository";
 import { CircleX, Languages } from "lucide-react";

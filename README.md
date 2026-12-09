@@ -148,3 +148,4 @@ Voir `.env.example`. Toutes sont obligatoires sauf `DEBUG_STATE` (faux par défa
 | `MEDIA_ROOT` | `media/` dans le projet |
 | `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS` | `false`, `0` |
 | `GESTIONARA_SITE` | vide : nom court du site, pour `deploy/update.sh` |
+| `GESTIONARA_THEME_DIR` | vide : dossier de thème de l'installation (page de connexion…), voir `docs/installation.md` |

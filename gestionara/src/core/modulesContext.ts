@@ -1,13 +1,18 @@
+/**
+-> Gestionara - modulesContext.ts
+-> Module state context
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { createContext, useContext } from 'react';
 import type { GestionaraModule } from '../sdk';
 import type { InstalledModuleInfo } from './repositories/ModuleRepository';
 
-// État des modules partagé dans Gestionara (sans importer leur code : pas de dépendance circulaire)
+// Doesn't import module code, to avoid a circular dependency
 
 export type ModulesState = {
-    // Modules connus du serveur (les désactivés ne sont listés que pour les administrateurs)
+    // Disabled modules are listed for admins only
     installed: InstalledModuleInfo[];
-    // Modules activés qui ont une partie front
     active: { info: InstalledModuleInfo; front: GestionaraModule }[];
     reload: () => void;
 }

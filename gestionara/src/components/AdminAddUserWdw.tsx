@@ -1,3 +1,9 @@
+/**
+-> Gestionara - AdminAddUserWdw.tsx
+-> Dialog to create a user (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import UserRepository, { type ManagedUser } from "../core/repositories/UserRepository";
 import { CircleX } from "lucide-react";
 import { useState, type SubmitEvent } from 'react';

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - VisitsChart.tsx
+-> Visits and page views chart
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { StatsDay } from '../core/repositories/StatsRepository';
 import { formatDay } from '../core/formatStats';
@@ -15,7 +21,7 @@ const LINES = [
     { key: 'visits', label: 'Visites', className: 'chart-line-visits' },
 ] as const;
 
-// Haut de l'axe : 4 graduations entières et lisibles (0, 30, 60, 90, 120...)
+// Axis top: 4 round, readable ticks (0, 30, 60, 90, 120...)
 function niceMax(value: number): number {
     const rawStep = Math.max(1, value / 4);
     const power = 10 ** Math.floor(Math.log10(rawStep));
@@ -23,7 +29,6 @@ function niceMax(value: number): number {
     return step * power * 4;
 }
 
-// Courbe des visites et des pages vues, jour par jour
 export default function VisitsChart({ series }: VisitsChartProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const { t, locale } = useTranslation();
@@ -74,7 +79,7 @@ export default function VisitsChart({ series }: VisitsChartProps) {
         setActive((current) => Math.min(last, Math.max(0, (current ?? last) + moves[event.key])));
     }
 
-    // Étiquettes en bout de courbe, écartées si elles se chevauchent
+    // End-of-line labels, pushed apart when they overlap
     const last = series[series.length - 1];
     const endLabels = LINES.map((line) => ({ ...line, y: y(last[line.key]) }));
     if (Math.abs(endLabels[0].y - endLabels[1].y) < 16) {

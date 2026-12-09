@@ -1,3 +1,9 @@
+"""
+-> Gestionara - archive_stats.py
+-> Command: aggregates and purges old statistics
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.core.management.base import BaseCommand
 
 from voxeling_main.analytics import archive_old_stats

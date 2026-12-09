@@ -1,3 +1,9 @@
+"""
+-> Gestionara - sync.py
+-> Module install, update and removal
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import json
 
 from django.contrib.auth.models import Group, Permission
@@ -8,8 +14,8 @@ from django.db import transaction
 
 from .registry import module_configs
 
-# Les permissions d'un module sont des permissions Django rattachées à un type de contenu
-# "<module>.module" : user.has_perm("<module>.<codename>") fonctionne comme pour un modèle.
+# Module permissions hang off a "<module>.module" content type,
+# so user.has_perm("<module>.<codename>") works as for a model.
 
 def module_content_type(name):
     content_type, _ = ContentType.objects.get_or_create(app_label=name, model="module")
@@ -40,21 +46,20 @@ def sync_module(config):
         if not permission_created and permission.name != declaration["label"][:255]:
             permission.name = declaration["label"][:255]
             permission.save(update_fields=["name"])
-        # Rôles par défaut : seulement à la création, ensuite c'est l'administrateur qui choisit
+        # Default roles only on creation; afterwards the admin decides
         if permission_created:
             for group_name in declaration["default_groups"]:
                 Group.objects.get_or_create(name=group_name)[0].permissions.add(permission)
 
-    # Une permission retirée du manifeste disparaît
     Permission.objects.filter(content_type=content_type).exclude(codename__in=declared).delete()
     return installed, created
 
 def sync_modules(**kwargs):
-    # Appelé après chaque "manage.py migrate" : installe ou met à jour les modules de GESTIONARA_MODULES
+    # Called after every migrate: installs or updates the modules of GESTIONARA_MODULES
     return [sync_module(config) for config in module_configs() if config.manifest]
 
 def export_module_data(config):
-    # Toutes les lignes des modèles du module, au format de "manage.py loaddata"
+    # Every row of the module's models, in loaddata format
     objects = [obj for model in config.get_models() for obj in model.objects.all()]
     return json.loads(serializers.serialize("json", objects))
 
@@ -66,7 +71,7 @@ def uninstall_module(config, export_path=None):
         with open(export_path, "w", encoding="utf-8") as export:
             json.dump(export_module_data(config), export, ensure_ascii=False, indent=2)
 
-    # Les migrations du module sont jouées à l'envers : ses tables disparaissent
+    # Reversing the module migrations drops its tables
     if config.models_module is not None:
         call_command("migrate", config.label, "zero", interactive=False, verbosity=0)
 

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicingRepository.tsx
+-> Invoicing API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type InvoiceStatus = 'draft' | 'issued' | 'paid' | 'canceled';
@@ -8,7 +14,6 @@ export type InvoiceUnit = '' | 'unité' | 'heure' | 'jour' | 'nuit' | 'forfait';
 export type ConnectorInfo = {
     name: string;
     label: string;
-    // Identifiants de l'application Voxeling présents sur le serveur
     configured: boolean;
     connected: boolean;
     account_name: string;
@@ -153,7 +158,6 @@ export default class InvoicingRepository
         return apiFetch(`${BASE}/settings/`, { method: 'PATCH', body: JSON.stringify(data) });
     }
 
-    // Adresse de la plateforme où l'administrateur autorise Gestionara
     public async startConnection(connector: string): Promise<{ url: string }> {
         return apiFetch(`${BASE}/connectors/${connector}/`, { method: 'POST' });
     }

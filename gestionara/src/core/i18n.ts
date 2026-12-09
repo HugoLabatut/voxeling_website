@@ -1,3 +1,9 @@
+/**
+-> Gestionara - i18n.ts
+-> Back office translations
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { createContext, useContext } from 'react';
 
 export type InterfaceLanguage = 'fr' | 'en';
@@ -14,11 +20,9 @@ const LOCALES: Record<InterfaceLanguage, string> = {
     en: 'en-GB',
 };
 
-// Textes de l'interface : la clé est le texte français, écrit tel quel dans les composants.
-// Un texte sans traduction s'affiche en français.
+// The key is the French text as written in the components; untranslated text shows in French
 const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>> = {
     en: {
-        // Menu
         'Accueil': 'Home',
         'Contenus': 'Content',
         'Médiathèque': 'Media library',
@@ -46,14 +50,12 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         'Réduire le menu': 'Collapse the menu',
         "Impossible de charger le nom d'utilisateur": 'Unable to load the user name',
 
-        // Statuts des pages
         'Brouillon': 'Draft',
         'En relecture': 'In review',
         'Programmée': 'Scheduled',
         'Publiée': 'Published',
         'Archivée': 'Archived',
 
-        // Tableau de bord
         'Bonjour {name} !': 'Hello {name}!',
         'Bienvenue sur Gestionara !': 'Welcome to Gestionara!',
         'Période': 'Period',
@@ -91,7 +93,6 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         'Confidentialité': 'Privacy',
         'Plan du site': 'Sitemap',
 
-        // Graphique
         'Visites et pages vues du {start} au {end}. Flèches gauche et droite pour lire chaque jour.': 'Visits and page views from {start} to {end}. Use the left and right arrows to read each day.',
         '{count} visites': '{count} visits',
         '{count} pages vues': '{count} page views',
@@ -100,7 +101,6 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         'Jour': 'Day',
         'Messages': 'Messages',
 
-        // Paramètres de l'utilisateur
         'Impossible de charger vos informations.': 'Unable to load your details.',
         'Vos informations sont enregistrées.': 'Your details have been saved.',
         'La modification a échoué.': 'The change failed.',
@@ -124,7 +124,6 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         'Langue : ': 'Language: ',
         "Langue de l'interface enregistrée.": 'Interface language saved.',
         'Les écrans sont traduits petit à petit : ceux qui ne le sont pas encore restent en français.': 'Screens are being translated step by step: those not translated yet stay in French.',
-        // Identité du site
         'Identité du site': 'Site identity',
         "Impossible de charger l'identité du site.": 'Could not load the site identity.',
         'Identité enregistrée : les mentions légales du site sont à jour.': "Identity saved: the site's legal notice is up to date.",
@@ -160,7 +159,6 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         'hébergeur': 'host',
         "adresse de l'hébergeur": 'host address',
         "téléphone de l'hébergeur": 'host phone',
-        // Facturation
         'Facturation': 'Invoicing',
         'Statut': 'Status',
         'Toutes': 'All',
@@ -328,7 +326,7 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
     },
 };
 
-// Textes ajoutés par les modules (MESSAGES garde la priorité)
+// Strings added by modules (MESSAGES takes precedence)
 const MODULE_MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>> = { en: {} };
 
 export function registerTranslations(language: Exclude<InterfaceLanguage, 'fr'>, messages: Record<string, string>) {
@@ -346,7 +344,6 @@ export function isInterfaceLanguage(value: unknown): value is InterfaceLanguage 
 
 export type I18n = {
     language: InterfaceLanguage;
-    // Pour les dates et les nombres : fr-FR, en-GB
     locale: string;
     setLanguage: (language: InterfaceLanguage) => void;
     t: (text: string, values?: Record<string, string | number>) => string;

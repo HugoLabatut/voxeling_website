@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoiceEditorPage.tsx
+-> Invoice editor: draft, issuing and follow-up
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Invoicing.css';
 import { ArrowLeft, Ban, CheckCircle, FileMinus, FileText, Plus, RefreshCw, Save, Send, Trash } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
@@ -24,7 +30,6 @@ function toDraft(invoice: Invoice): Draft {
     };
 }
 
-// Une facture : brouillon modifiable, puis suivi une fois émise par la plateforme
 export default function InvoiceEditorPage() {
     const { t, locale } = useTranslation();
     const navigate = useNavigate();
@@ -44,7 +49,7 @@ export default function InvoiceEditorPage() {
         repository.getCustomers().then(setCustomers).catch(() => setCustomers([]));
         repository.getSettings().then((settings) => {
             setVatExempt(settings.vat_exempt);
-            // Franchise de TVA : les nouvelles lignes sont à 0 %
+            // VAT exemption: new lines default to 0%
             if (settings.vat_exempt) {
                 setDraft((current) => current && isNew ? { ...current, lines: current.lines.map((line) => ({ ...line, vat_rate: '0' })) } : current);
             }
@@ -130,7 +135,7 @@ export default function InvoiceEditorPage() {
             return;
         }
         run(async () => {
-            // Le brouillon est enregistré avant l'émission (un nouvel essai après échec repart de la facture existante)
+            // The draft is saved before issuing (a retry after a failure reuses the existing invoice)
             const saved = editable ? await save() : invoice;
             if (saved) {
                 setInvoice(await new InvoicingRepository().invoiceAction(saved.id, 'issue'));

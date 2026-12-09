@@ -1,9 +1,11 @@
-"""Génère le PDF d'un guide Markdown de docs/ avec Chrome (sans dépendance Python).
-
-    python docs/build_pdf.py docs/modules.md
-
-Police : Source Sans 3 (nouveau nom de Source Sans Pro), installée sur le poste.
 """
+-> Gestionara - build_pdf.py
+-> Builds the PDF of a Markdown guide from docs/ with Chrome
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+# python docs/build_pdf.py docs/modules.md
+# Font: Source Sans 3, installed locally.
+
 import base64
 import html
 import re
@@ -24,10 +26,11 @@ FONT_PATHS = (
 INLINE_CODE = re.compile(r"`([^`]+)`")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)$")
 
 
 def inline(text):
-    # Le code en ligne est mis de côté pour que ** et [] ne s'y appliquent pas
+    # Inline code is set aside so ** and [] don't apply inside it
     codes = []
 
     def keep_code(match):
@@ -42,7 +45,7 @@ def inline(text):
 
 
 def slugify(text, used):
-    # Ancre ASCII et unique pour chaque titre : le sommaire y renvoie
+    # Unique ASCII anchor per heading, for the table of contents
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-") or "section"
     candidate, number = slug, 2
@@ -55,8 +58,10 @@ def slugify(text, used):
 def table(rows):
     cells = [[cell.strip() for cell in row.strip().strip("|").split("|")] for row in rows]
     head, body = cells[0], cells[2:]
-    # Le glossaire a une première colonne étroite
-    css_class = ' class="glossary"' if head[0] == "Terme" else ""
+    classes = {"Terme": ["glossary"], "N°": ["reqs"]}.get(head[0], [])
+    if head[-1] == "Version":
+        classes.append("versioned")
+    css_class = f' class="{" ".join(classes)}"' if classes else ""
     out = [f"<table{css_class}><thead><tr>"]
     out += [f"<th>{inline(cell)}</th>" for cell in head]
     out.append("</tr></thead><tbody>")
@@ -66,8 +71,8 @@ def table(rows):
     return "".join(out)
 
 
-def markdown_to_html(source):
-    # Sous-ensemble utilisé par les guides : titres, paragraphes, listes, tableaux, blocs de code
+def markdown_to_html(source, base=DOCS):
+    # Only the Markdown subset the guides use
     lines = source.splitlines()
     out = []
     title = subtitle = ""
@@ -93,7 +98,7 @@ def markdown_to_html(source):
             level = len(heading.group(1))
             if level == 1 and not title:
                 title = heading.group(2)
-                # La ligne suivante non vide sert de sous-titre sur la couverture
+                # The next non-empty line is the cover subtitle
                 index += 1
                 while index < len(lines) and not lines[index].strip():
                     index += 1
@@ -103,6 +108,16 @@ def markdown_to_html(source):
             anchor = slugify(heading.group(2), used_ids)
             headings.append((level, heading.group(2), anchor))
             out.append(f'<h{level} id="{anchor}">{inline(heading.group(2))}</h{level}>')
+            index += 1
+            continue
+
+        image = IMAGE.match(line.strip())
+        if image:
+            caption, path = image.groups()
+            out.append(
+                f'<figure><img src="{data_uri(base / path, "image/png")}" alt="{html.escape(caption)}">'
+                f"<figcaption>{inline(caption)}</figcaption></figure>"
+            )
             index += 1
             continue
 
@@ -154,7 +169,6 @@ def markdown_to_html(source):
 
 
 def table_of_contents(headings, pages):
-    # Titres de niveau 2 et 3, avec leur page (vide au premier passage)
     out = ['<nav class="toc"><h2 class="toc-title">Sommaire</h2><ol>']
     for level, text, anchor in headings:
         if level > 3:
@@ -168,7 +182,7 @@ def table_of_contents(headings, pages):
 
 
 def anchor_pages(pdf_path):
-    # Chrome enregistre la page de chaque ancre visée par un lien (/Dests) ; l'arbre des pages donne leur ordre
+    # Chrome records the page of each linked anchor (/Dests); the page tree gives their order
     data = pdf_path.read_bytes()
 
     def pdf_object(number):
@@ -239,6 +253,11 @@ a { color: inherit; }
 h2#glossaire { break-before: page; margin-top: 0; }
 table.glossary td:first-child { width: 24%%; font-weight: 700; }
 strong { font-weight: 700; }
+table.reqs td:first-child { width: 14%%; white-space: nowrap; font-weight: 700; }
+table.versioned td:last-child { width: 11%%; white-space: nowrap; }
+figure { margin: 2mm 0 5mm; break-inside: avoid; }
+figure img { display: block; width: 100%%; border: 1px solid #d8d8dc; border-radius: 1.5mm; }
+figcaption { font-size: 8.8pt; color: #6e6e73; margin-top: 1.5mm; }
 """
 
 
@@ -247,9 +266,9 @@ def build(markdown_path):
     if font is None:
         sys.exit("Police Source Sans 3 introuvable : installez SourceSans3-VariableFont_wght.ttf.")
 
-    title, subtitle, headings, body = markdown_to_html(markdown_path.read_text(encoding="utf-8"))
+    title, subtitle, headings, body = markdown_to_html(markdown_path.read_text(encoding="utf-8"), markdown_path.parent)
     pdf_path = markdown_path.with_suffix(".pdf")
-    # Premier passage pour connaître la page de chaque titre, second pour l'écrire dans le sommaire
+    # First pass finds each heading's page, second pass writes it into the table of contents
     placeholder = {anchor: "00" for _, _, anchor in headings}
     render(pdf_path, page_html(title, subtitle, table_of_contents(headings, placeholder), body, font))
     pages = anchor_pages(pdf_path)

@@ -1,7 +1,13 @@
+/**
+-> Gestionara - siteLanguages.ts
+-> Site languages and public page paths
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useEffect, useState } from 'react';
 import SiteRepository, { type SiteSettings } from './repositories/SiteRepository';
 
-// Les langues du site changent rarement : chargées une fois, rechargées après un enregistrement
+// Site languages rarely change: loaded once, reloaded after a save
 let request: Promise<SiteSettings> | null = null;
 
 export function loadSiteSettings(): Promise<SiteSettings> {
@@ -13,7 +19,7 @@ export function forgetSiteSettings() {
     request = null;
 }
 
-// Adresse publique d'une page : sans préfixe dans la langue par défaut, /en/... sinon
+// No prefix in the default language, /en/... otherwise
 export function pagePath(slug: string, language: string, defaultLanguage: string): string {
     return language === defaultLanguage ? `/${slug}/` : `/${language}/${slug}/`;
 }

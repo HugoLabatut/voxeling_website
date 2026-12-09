@@ -1,9 +1,14 @@
+/**
+-> Gestionara - AnnoncesCard.tsx
+-> Example module: dashboard card
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { moduleApi, useModulePermission, useTranslation } from '@gestionara/sdk';
 import type { Resume } from './types';
 
-// Carte du tableau de bord de Gestionara
 export default function AnnoncesCard() {
     const { t } = useTranslation();
     const [resume, setResume] = useState<Resume | null>(null);

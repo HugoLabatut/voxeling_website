@@ -1,3 +1,9 @@
+/**
+-> Gestionara - DocumentPickerWdw.tsx
+-> Dialog to pick a PDF document
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { CircleX, FileText } from "lucide-react";
 import { useEffect, useState } from 'react';
 import DocumentRepository, { type DocumentItem } from "../core/repositories/DocumentRepository";

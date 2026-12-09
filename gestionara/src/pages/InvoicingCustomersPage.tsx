@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicingCustomersPage.tsx
+-> Invoiced customers
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Invoicing.css';
 import { Pencil, Save, Trash, UserPlus, X } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
@@ -20,11 +26,10 @@ const EMPTY: CustomerData = {
 };
 
 function toData(customer: Customer): CustomerData {
-    // Seuls les champs modifiables sont renvoyés au serveur
+    // Only editable fields are sent back
     return Object.fromEntries(Object.keys(EMPTY).map((field) => [field, customer[field as keyof CustomerData]])) as CustomerData;
 }
 
-// Clients facturés : identité et adresse reprises sur les factures
 export default function InvoicingCustomersPage() {
     const { t } = useTranslation();
     const [customers, setCustomers] = useState<Customer[]>([]);

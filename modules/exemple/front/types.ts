@@ -1,4 +1,10 @@
-// Mêmes champs que AnnonceSerializer (serializers.py)
+/**
+-> Gestionara - types.ts
+-> Example module: data types
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+// Same fields as AnnonceSerializer (serializers.py)
 export type Annonce = {
     id: number;
     texte: string;
@@ -13,7 +19,7 @@ export type Resume = {
     total: number;
 }
 
-// Données du bloc "exemple.annonces" (mêmes champs que clean_annonces dans blocks.py)
+// Same fields as clean_annonces in blocks.py
 export type AnnoncesBlockData = {
     style: 'info' | 'alerte';
     nombre: number;

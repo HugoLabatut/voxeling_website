@@ -1,3 +1,9 @@
+/**
+-> Gestionara - eslint.config.js
+-> ESLint configuration of the back office
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

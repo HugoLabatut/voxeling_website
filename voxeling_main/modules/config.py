@@ -1,3 +1,9 @@
+"""
+-> Gestionara - config.py
+-> Base app configuration of a module
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from importlib import import_module
 from pathlib import Path
 
@@ -7,10 +13,10 @@ from django.utils.module_loading import module_has_submodule
 from .manifest import ManifestError, read_manifest
 
 class ModuleConfig(AppConfig):
-    # Configuration commune des modules : le module en hérite dans son apps.py
+    # Modules inherit from it in their apps.py
     default_auto_field = "django.db.models.BigAutoField"
     is_gestionara_module = True
-    # Django choisit la configuration du module (sa sous-classe), pas cette classe importée dans apps.py
+    # Django picks the module's subclass, not this class imported in apps.py
     default = False
 
     def __init_subclass__(cls, **kwargs):
@@ -22,7 +28,7 @@ class ModuleConfig(AppConfig):
         try:
             self.manifest = read_manifest(self.path)
         except ManifestError as error:
-            # Signalé par les vérifications de Django (manage.py check), voir checks.py
+            # Reported by Django checks, see checks.py
             self.manifest = None
             self.manifest_error = str(error)
         else:
@@ -33,7 +39,7 @@ class ModuleConfig(AppConfig):
         self.tasks = []
 
     def ready(self):
-        # blocks.py et tasks.py sont facultatifs : BLOCKS et TASKS y sont des listes
+        # blocks.py and tasks.py are optional: BLOCKS and TASKS are lists there
         if module_has_submodule(self.module, "blocks"):
             self.blocks = list(getattr(import_module(f"{self.name}.blocks"), "BLOCKS", []))
         if module_has_submodule(self.module, "tasks"):
@@ -41,7 +47,7 @@ class ModuleConfig(AppConfig):
 
     @property
     def site_stylesheet(self):
-        # static/<nom>/site.css : chargé sur toutes les pages du site quand le module est activé
+        # static/<name>/site.css: loaded on every site page when the module is enabled
         path = f"{self.module_name}/site.css"
         return path if (Path(self.path) / "static" / path).exists() else None
 

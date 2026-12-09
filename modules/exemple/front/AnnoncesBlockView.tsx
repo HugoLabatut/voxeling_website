@@ -1,7 +1,13 @@
+/**
+-> Gestionara - AnnoncesBlockView.tsx
+-> Example module: announcements block preview and settings
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import type { ModuleBlockProps } from '@gestionara/sdk';
 import type { AnnoncesBlockData } from './types';
 
-// Aperçu dans l'éditeur : les vraies annonces s'affichent sur le site, à jour à chaque visite
+// The real announcements show on the site, up to date on every visit
 export function AnnoncesBlockView({ data }: ModuleBlockProps<AnnoncesBlockData>) {
     return (
         <ul className={`exemple-annonces exemple-annonces-${data.style}`}>
@@ -12,7 +18,6 @@ export function AnnoncesBlockView({ data }: ModuleBlockProps<AnnoncesBlockData>)
     );
 }
 
-// Réglages du bloc, dans sa barre d'outils
 export function AnnoncesBlockOptions({ data, onChange }: ModuleBlockProps<AnnoncesBlockData>) {
     return (
         <>

@@ -1,3 +1,9 @@
+"""
+-> Gestionara - manifest.py
+-> Module manifest reading and validation
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import json
 import re
 from pathlib import Path

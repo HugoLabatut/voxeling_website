@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tests.py
+-> Example module: tests
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -16,7 +22,7 @@ from voxeling_main.modules.sync import sync_modules, uninstall_module
 from voxeling_main.modules.tasks import run_due_tasks
 from .models import Annonce
 
-# Lancés seulement si le module est installé :
+# Run only when the module is installed:
 #   GESTIONARA_MODULES=exemple python manage.py test voxeling_main modules
 
 User = get_user_model()
@@ -41,7 +47,7 @@ class InstallationTests(ExempleTestCase):
     def test_module_is_installed_disabled_with_its_permission(self):
         installed = InstalledModule.objects.get(name="exemple")
         self.assertEqual((installed.version, installed.enabled), ("1.0.0", False))
-        # Permission donnée par défaut au rôle Employee (manifest.json)
+        # Granted by default to the Employee role (manifest.json)
         self.assertTrue(self.employee.has_perm("exemple.gerer_annonces"))
 
     def test_disabled_module_has_no_addresses(self):
@@ -82,7 +88,6 @@ class ApiTests(ExempleTestCase):
 
         self.client.force_login(self.reviewer)
         self.assertEqual(self.client.get(url).status_code, 403)
-        # Le résumé du tableau de bord ne demande aucune permission particulière
         self.assertEqual(self.client.get("/api/gestionara/modules/exemple/resume/").status_code, 200)
 
         self.client.force_login(self.staff)
@@ -132,7 +137,7 @@ class TaskTests(ExempleTestCase):
         self.assertEqual(run_due_tasks(), [("exemple", "desactiver_annonces_passees", True)])
         annonce.refresh_from_db()
         self.assertFalse(annonce.active)
-        # Pas avant une heure
+        # Not due before an hour
         self.assertEqual(run_due_tasks(), [])
         self.assertEqual(len(run_due_tasks(timezone.now() + timedelta(hours=2))), 1)
         self.assertEqual(ModuleTaskRun.objects.get().last_error, "")
@@ -140,7 +145,7 @@ class TaskTests(ExempleTestCase):
 
 class UninstallTests(TransactionTestCase):
     def tearDown(self):
-        # Les tables du module reviennent pour les autres tests
+        # Restore the module tables for the other tests
         call_command("migrate", "exemple", verbosity=0)
         sync_modules()
 

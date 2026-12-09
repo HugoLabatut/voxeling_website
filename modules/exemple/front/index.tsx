@@ -1,3 +1,9 @@
+/**
+-> Gestionara - index.tsx
+-> Example module: front end entry point
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import '../static/exemple/site.css';
 import './gestionara.css';
 import { Megaphone } from 'lucide-react';
@@ -6,7 +12,6 @@ import AnnoncesPage from './AnnoncesPage';
 import AnnoncesCard from './AnnoncesCard';
 import { annoncesBlock } from './blocks';
 
-// Partie front du module : ce que Gestionara ajoute quand le module est activé
 export default defineModule({
     name: 'exemple',
     menu: [

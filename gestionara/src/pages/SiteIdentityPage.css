@@ -1,4 +1,9 @@
-/* Identité du site : un champ par ligne, libellé au-dessus */
+/**
+-> Gestionara - SiteIdentityPage.css
+-> Site identity styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 .site-identity-form {
     display: flex;
     flex-direction: column;

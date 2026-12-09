@@ -1,3 +1,9 @@
+/**
+-> Gestionara - AdminUserSettingsWdw.tsx
+-> Dialog to edit a user (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { CircleX } from "lucide-react";
 import UserRepository, { type ManagedUser } from "../core/repositories/UserRepository";
 import { useState, type SubmitEvent } from 'react';

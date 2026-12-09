@@ -1,15 +1,21 @@
+/**
+-> Gestionara - MenusEditor.tsx
+-> Header and footer menu links, per language
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { PlusCircle, Save, Trash } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import SiteRepository, { type MenuItem, type MenuItemData, type MenuLocation } from '../core/repositories/SiteRepository';
 import PageRepository, { type PageSummary } from '../core/repositories/PageRepository';
 import { useSiteLanguages } from '../core/siteLanguages';
 
-const LOCATIONS: Record<MenuLocation, string> = {
+const MENU_LOCATIONS: Record<MenuLocation, string> = {
     header: 'En-tête',
     footer: 'Pied de page',
 };
 
-// Lit une ligne du formulaire : une page du site OU un lien libre
+// A row links either to a page of the site or to a free URL
 function readMenuForm(form: HTMLFormElement, location: MenuLocation, language: string): MenuItemData {
     const formData = new FormData(form);
     const page = String(formData.get('page') ?? '');
@@ -24,63 +30,52 @@ function readMenuForm(form: HTMLFormElement, location: MenuLocation, language: s
     };
 }
 
-export default function MenusEditor() {
-    const [items, setItems] = useState<MenuItem[]>([]);
-    const [pages, setPages] = useState<PageSummary[]>([]);
-    const [error, setError] = useState('');
-    const [chosenLanguage, setChosenLanguage] = useState('');
-    const siteLanguages = useSiteLanguages();
-    // Chaque langue a ses propres menus
-    const language = chosenLanguage || siteLanguages?.default_language || 'fr';
-    const languagePages = pages.filter((page) => page.language === language);
+type MenuItemsEditorProps = {
+    location: MenuLocation;
+    language: string;
+    items: MenuItem[];
+    pages: PageSummary[];
+    onItemsChange: (update: (items: MenuItem[]) => MenuItem[]) => void;
+    onError: (message: string) => void;
+}
 
-    useEffect(() => {
-        Promise.all([
-            new SiteRepository().getMenuItems(),
-            new PageRepository().getPages(),
-        ])
-        .then(([menuItems, sitePages]) => {
-            setItems(menuItems);
-            setPages(sitePages);
-        })
-        .catch(() => setError('Impossible de charger les menus.'))
-    }, []);
+export function MenuItemsEditor({ location, language, items, pages, onItemsChange, onError }: MenuItemsEditorProps) {
+    const languagePages = pages.filter((page) => page.language === language);
 
     async function handleSave(event: SubmitEvent<HTMLFormElement>, item: MenuItem) {
         event.preventDefault();
-        setError('');
+        onError('');
 
         try {
             const updated = await new SiteRepository().updateMenuItem(item.id, readMenuForm(event.currentTarget, item.location, item.language));
-            setItems((current) => current.map((menuItem) => menuItem.id === updated.id ? updated : menuItem));
+            onItemsChange((current) => current.map((menuItem) => menuItem.id === updated.id ? updated : menuItem));
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'La modification a échoué.');
+            onError(err instanceof Error ? err.message : 'La modification a échoué.');
         }
     }
 
-    async function handleAdd(event: SubmitEvent<HTMLFormElement>, location: MenuLocation) {
+    async function handleAdd(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        setError('');
-
+        onError('');
         const form = event.currentTarget;
 
         try {
             const created = await new SiteRepository().createMenuItem(readMenuForm(form, location, language));
-            setItems((current) => [...current, created]);
+            onItemsChange((current) => [...current, created]);
             form.reset();
         } catch (err) {
-            setError(err instanceof Error ? err.message : "L'ajout a échoué.");
+            onError(err instanceof Error ? err.message : "L'ajout a échoué.");
         }
     }
 
     async function handleDelete(item: MenuItem) {
-        setError('');
+        onError('');
 
         try {
             await new SiteRepository().deleteMenuItem(item.id);
-            setItems((current) => current.filter((menuItem) => menuItem.id !== item.id));
+            onItemsChange((current) => current.filter((menuItem) => menuItem.id !== item.id));
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'La suppression a échoué.');
+            onError(err instanceof Error ? err.message : 'La suppression a échoué.');
         }
     }
 
@@ -101,6 +96,43 @@ export default function MenusEditor() {
     }
 
     return(
+        <>
+            {items.filter((item) => item.location === location && item.language === language).map((item) => (
+                <form key={item.id} className="menu-editor-row" onSubmit={(event) => handleSave(event, item)}>
+                    {renderFields(item)}
+                    <button className="btn-prim" type="submit" aria-label={`Enregistrer ${item.label}`}><Save size={16} aria-hidden="true" /></button>
+                    <button className="btn-dan" type="button" aria-label={`Supprimer ${item.label}`} onClick={() => handleDelete(item)}><Trash size={16} aria-hidden="true" /></button>
+                </form>
+            ))}
+            <form className="menu-editor-row" onSubmit={handleAdd}>
+                {renderFields(null)}
+                <button className="btn-prim" type="submit" aria-label={`Ajouter un lien dans le menu ${MENU_LOCATIONS[location]}`}><PlusCircle size={16} aria-hidden="true" /></button>
+            </form>
+        </>
+    );
+}
+
+export default function MenusEditor() {
+    const [items, setItems] = useState<MenuItem[]>([]);
+    const [pages, setPages] = useState<PageSummary[]>([]);
+    const [error, setError] = useState('');
+    const [chosenLanguage, setChosenLanguage] = useState('');
+    const siteLanguages = useSiteLanguages();
+    const language = chosenLanguage || siteLanguages?.default_language || 'fr';
+
+    useEffect(() => {
+        Promise.all([
+            new SiteRepository().getMenuItems(),
+            new PageRepository().getPages(),
+        ])
+        .then(([menuItems, sitePages]) => {
+            setItems(menuItems);
+            setPages(sitePages);
+        })
+        .catch(() => setError('Impossible de charger les menus.'))
+    }, []);
+
+    return(
         <div>
             {error && <p role="alert" className="page-error">{error}</p>}
             {siteLanguages && siteLanguages.available_languages.length > 1 && (
@@ -113,20 +145,10 @@ export default function MenusEditor() {
                     </select>
                 </div>
             )}
-            {(Object.keys(LOCATIONS) as MenuLocation[]).map((location) => (
+            {(Object.keys(MENU_LOCATIONS) as MenuLocation[]).map((location) => (
                 <div key={`${location}-${language}`} className="gestionara-form menu-editor">
-                    <h4>{LOCATIONS[location]}</h4>
-                    {items.filter((item) => item.location === location && item.language === language).map((item) => (
-                        <form key={item.id} className="menu-editor-row" onSubmit={(event) => handleSave(event, item)}>
-                            {renderFields(item)}
-                            <button className="btn-prim" type="submit" aria-label={`Enregistrer ${item.label}`}><Save size={16} aria-hidden="true" /></button>
-                            <button className="btn-dan" type="button" aria-label={`Supprimer ${item.label}`} onClick={() => handleDelete(item)}><Trash size={16} aria-hidden="true" /></button>
-                        </form>
-                    ))}
-                    <form className="menu-editor-row" onSubmit={(event) => handleAdd(event, location)}>
-                        {renderFields(null)}
-                        <button className="btn-prim" type="submit" aria-label={`Ajouter un lien dans le menu ${LOCATIONS[location]}`}><PlusCircle size={16} aria-hidden="true" /></button>
-                    </form>
+                    <h4>{MENU_LOCATIONS[location]}</h4>
+                    <MenuItemsEditor location={location} language={language} items={items} pages={pages} onItemsChange={setItems} onError={setError} />
                 </div>
             ))}
             <p>Un lien vers une page non publiée n'apparaît pas sur le site.</p>

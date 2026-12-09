@@ -1,3 +1,9 @@
+/**
+-> Gestionara - Menu.tsx
+-> Side menu, with entries from enabled modules
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Menu.css'
 import {NavLink} from 'react-router-dom';
 import {House, Users, LogOut, Settings, UserCog, TextInitial, Images, Palette, PanelLeftClose, PanelLeftOpen, Puzzle, Receipt, Building2} from 'lucide-react'
@@ -13,14 +19,13 @@ const COLLAPSED_KEY = 'gestionara-menu-collapsed';
 export default function Menu() {
     const { t } = useTranslation();
     const { active } = useModules();
-    // Entrées des modules activés, selon les permissions de l'utilisateur
     const moduleLinks = active.flatMap(({ info, front }) =>
         (front.menu ?? []).filter((item) => isAllowed(info, item.permission)).map((item) => ({ ...item, to: `/modules/${info.name}${item.path ? `/${item.path}` : ''}` }))
     );
     const [isStaff, setIsStaff] = useState(false);
     const [canInvoice, setCanInvoice] = useState(false);
     const [error, setError] = useState('');
-    // Le choix réduit / agrandi est gardé d'une visite à l'autre sur ce navigateur
+    // The collapsed state is remembered in this browser
     const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true');
 
     function toggleCollapsed() {

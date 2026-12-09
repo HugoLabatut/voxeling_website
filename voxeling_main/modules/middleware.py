@@ -1,10 +1,16 @@
+"""
+-> Gestionara - middleware.py
+-> Blocks the URLs of disabled modules
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.http import Http404
 from django.utils import translation
 
 from .registry import enabled_module_names, module_configs
 
 class ModuleMiddleware:
-    # Un module désactivé n'a plus d'adresses : ni son API, ni ses pages publiques
+    # A disabled module has no URLs: neither its API nor its public pages
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -23,7 +29,7 @@ class ModuleMiddleware:
             name = path.removeprefix("/api/gestionara/modules/").split("/", 1)[0]
             return name if name in names else None
 
-        # Pages publiques : /<nom>/... ou /en/<nom>/...
+        # Public pages: /<name>/... or /en/<name>/...
         parts = [part for part in path.split("/") if part]
         language = translation.get_language_from_path(path)
         if language and parts and parts[0] == language:

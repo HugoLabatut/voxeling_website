@@ -1,3 +1,9 @@
+/**
+-> Gestionara - SiteStylePage.tsx
+-> Site style: colors, fonts, header and footer, with a preview
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './SiteStylePage.css';
 import { ImagePlus, Save, Trash } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type SubmitEvent } from 'react';
@@ -28,7 +34,7 @@ const SOCIAL_LINKS: { field: 'facebook_url' | 'instagram_url' | 'linkedin_url'; 
     { field: 'linkedin_url', label: 'LinkedIn' },
 ];
 
-// Champs calculés par le serveur : ils ne sont pas renvoyés à l'enregistrement
+// Server-computed fields are not sent back on save
 const READ_ONLY_FIELDS = ['logo_url', 'favicon_url', 'font_url', 'variables', 'fonts'];
 
 function toUpdate(style: SiteStyle): SiteStyleUpdate {
@@ -40,7 +46,6 @@ export default function SiteStylePage() {
     const [draft, setDraft] = useState<SiteStyleUpdate | null>(null);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
     const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
-    // Image en cours de choix dans la médiathèque
     const [picking, setPicking] = useState<'logo' | 'favicon' | null>(null);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -57,7 +62,7 @@ export default function SiteStylePage() {
         .catch(() => setError('Impossible de charger le style du site.'))
     }, []);
 
-    // Toutes les polices proposées, pour les voir avant de choisir
+    // Load every offered font so they can be previewed
     useEffect(() => {
         if (!style) {
             return;

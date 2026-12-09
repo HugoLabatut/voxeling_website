@@ -1,3 +1,9 @@
+"""
+-> Gestionara - tests_distribution.py
+-> Tests: new site installation and deployment
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import importlib
 import importlib.util
 import io
@@ -18,13 +24,13 @@ from PIL import Image
 from .models import Media, Page, SiteIdentity, SiteSettings, SiteStyle
 from .tests import CmsTestCase, User
 
-# Textes propres au site de Voxeling : jamais sur une nouvelle installation
+# Text specific to Voxeling's own site: never on a new installation
 VOXELING_WORDS = ("Voxeling", "LABATUT", "132395757", "Montignac")
 
 class DistributionTestCase(CmsTestCase):
     def setUp(self):
         super().setUp()
-        # Adresses en français, quelle que soit la langue laissée par un test précédent
+        # French URLs, whatever language a previous test left active
         translation.activate("fr")
         self.addCleanup(translation.deactivate)
 
@@ -128,7 +134,7 @@ class HomePageTests(DistributionTestCase):
         self.create_page(title="Welcome to the cottage", slug="welcome", language="en", translation_of=self.home, status=Page.Status.PUBLISHED)
         html = self.client.get("/en/").content.decode()
         self.assertIn("Welcome to the cottage", html)
-        # Le choix de langue mène à l'accueil, pas à l'adresse de la page
+        # The language switch leads to the home page, not the page URL
         self.assertIn('href="/"', html)
 
 class VoxelingMigrationTests(DistributionTestCase):
@@ -147,7 +153,7 @@ class VoxelingMigrationTests(DistributionTestCase):
         self.assertTrue(style.favicon.file.name.endswith(".png"))
 
     def test_voxeling_values_fit_the_fields(self):
-        # PostgreSQL refuse un texte plus long que le champ (SQLite, utilisé par les tests, l'accepte)
+        # PostgreSQL rejects text longer than the field (SQLite, used by tests, accepts it)
         migration = importlib.import_module("voxeling_main.migrations.0010_keep_voxeling_identity")
         for field, value in migration.VOXELING_IDENTITY.items():
             max_length = SiteIdentity._meta.get_field(field).max_length
@@ -195,7 +201,7 @@ class GestionaraCommandTests(DistributionTestCase):
         User.objects.create_superuser("root", "root@example.com", "Mdp-solide-123")
         SiteStyle.objects.update_or_create(pk=1, defaults={"site_name": "Gîte des Pins"})
         Path(self.static_root, "style.css").write_text("")
-        # Réglages de production (les tests tournent sans HTTPS ni serveur d'e-mails)
+        # Production settings (tests run without HTTPS or a mail server)
         production = override_settings(
             ALLOWED_HOSTS=["gite-des-pins.fr"],
             DEBUG=False,
@@ -240,7 +246,7 @@ class NewSiteScriptTests(DistributionTestCase):
         self.assertIn("/run/gestionara-gite-des-pins/gunicorn.sock", nginx)
         self.assertNotIn("{{", (folder / "build" / "gite-des-pins" / "gunicorn.service").read_text())
 
-        # Un .env existant n'est jamais écrasé
+        # An existing .env is never overwritten
         before = (folder / ".env").read_text()
         with patch("sys.stdout", io.StringIO()):
             script.main(["--domain", "autre.fr", "--site", "gite-des-pins", "--env", str(folder / ".env")])

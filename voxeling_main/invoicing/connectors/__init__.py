@@ -1,7 +1,12 @@
+"""
+-> Gestionara - __init__.py
+-> Approved platforms known to Gestionara
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from ..errors import InvoicingError
 from .qonto import QontoConnector
 
-# Plateformes agréées connues de Gestionara
 CONNECTORS = {connector.name: connector for connector in (QontoConnector,)}
 
 def get_connector(name):

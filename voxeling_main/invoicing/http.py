@@ -1,3 +1,9 @@
+"""
+-> Gestionara - http.py
+-> JSON HTTP client for platform APIs
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import json
 import logging
 import random
@@ -11,11 +17,11 @@ from .errors import PlatformError
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 20
-# Trop de requêtes (429) : nouvel essai après 1, 2 puis 4 secondes
+# Too many requests (429): retry after 1, 2 then 4 seconds
 RETRY_DELAYS = (1, 2, 4)
 
 def error_message(body):
-    # Formats courants : {"errors": [{"detail": ...}]}, {"error_description": ...}, {"message": ...}
+    # Common formats: {"errors": [{"detail": ...}]}, {"error_description": ...}, {"message": ...}
     if not isinstance(body, dict):
         return ""
     errors = body.get("errors")
@@ -25,7 +31,7 @@ def error_message(body):
     return str(body.get("error_description") or body.get("message") or body.get("error") or "")
 
 def request_json(method, url, headers=None, json_body=None, form=None):
-    # Appel d'API JSON avec la bibliothèque standard ; renvoie le corps décodé (ou {} si vide)
+    # Returns the decoded body, or {} if empty
     headers = {"Accept": "application/json", **(headers or {})}
     data = None
     if json_body is not None:

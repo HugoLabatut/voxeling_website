@@ -1,3 +1,9 @@
+/**
+-> Gestionara - ModulesPage.tsx
+-> Installed modules: activation and permissions (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Puzzle } from 'lucide-react';
 import { useState } from 'react';
 import ModuleRepository, { type InstalledModuleInfo, type ModuleRole } from '../core/repositories/ModuleRepository';
@@ -11,7 +17,6 @@ const ROLES: { role: ModuleRole; label: string }[] = [
     { role: 'Publisher', label: 'Publieurs' },
 ];
 
-// Modules installés sur ce site : activation et permissions par rôle (administrateurs)
 export default function ModulesPage() {
     const { t } = useTranslation();
     const { installed, reload } = useModules();

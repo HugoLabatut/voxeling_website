@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicingTabs.tsx
+-> Navigation between invoicing screens
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from '../core/i18n';
 
@@ -8,7 +14,6 @@ const TABS = [
     { to: '/invoicing/settings', label: 'Paramètres', end: false },
 ];
 
-// Navigation entre les écrans de la facturation
 export default function InvoicingTabs() {
     const { t } = useTranslation();
     return (

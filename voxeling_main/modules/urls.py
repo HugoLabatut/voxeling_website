@@ -1,3 +1,9 @@
+"""
+-> Gestionara - urls.py
+-> Module URLs
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from importlib import import_module
 
 from django.urls import include, path
@@ -5,9 +11,9 @@ from django.utils.module_loading import module_has_submodule
 
 from .registry import module_configs
 
-# Le urls.py d'un module peut définir :
-#   urlpatterns       -> API, sous /api/gestionara/modules/<nom>/
-#   site_urlpatterns  -> pages publiques, sous /<nom>/ (et /en/<nom>/)
+# A module's urls.py may define:
+#   urlpatterns       -> API, under /api/gestionara/modules/<name>/
+#   site_urlpatterns  -> public pages, under /<name>/ (and /en/<name>/)
 
 def _module_urls(attribute):
     patterns = []

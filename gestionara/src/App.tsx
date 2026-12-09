@@ -1,3 +1,9 @@
+/**
+-> Gestionara - App.tsx
+-> Back office routes and layout
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './App.css';
 import Menu from './components/Menu';
 import HomePage from './pages/HomePage';

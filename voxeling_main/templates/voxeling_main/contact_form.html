@@ -1,7 +1,18 @@
 {% load i18n %}
 <form method="post" action="{% url 'contact' %}">
     {% csrf_token %}
+    <input type="hidden" name="started" value="{{ form.fresh_token }}">
     <div class="contact-form apparition apparition--4">
+        {% for error in form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endfor %}
+        {% for error in form.started.errors %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endfor %}
+        <div class="contact-hp" aria-hidden="true">
+            {{ form.website.label_tag }}
+            {{ form.website }}
+        </div>
         <div class="row">
             <div class="col-md-6">
                 {{ form.name.label_tag }}

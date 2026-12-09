@@ -1,3 +1,9 @@
+/**
+-> Gestionara - SiteSettingsPage.tsx
+-> Global settings: validation workflow, languages and menus
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useEffect, useState } from 'react';
 import SiteRepository, { type LanguageOption } from '../core/repositories/SiteRepository';
 import { forgetSiteSettings } from '../core/siteLanguages';

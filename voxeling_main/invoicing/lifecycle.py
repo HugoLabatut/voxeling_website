@@ -1,4 +1,10 @@
-# Statuts du cycle de vie d'une facture électronique (norme française, codes 200 à 214)
+"""
+-> Gestionara - lifecycle.py
+-> E-invoice lifecycle statuses
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
+# French e-invoicing standard, codes 200 to 214
 LIFECYCLE_LABELS = {
     200: "Déposée",
     201: "Émise par la plateforme",
@@ -17,9 +23,9 @@ LIFECYCLE_LABELS = {
     214: "Visée",
 }
 
-# Statuts après lesquels la plateforme n'enverra plus rien
+# The platform sends nothing after these
 FINAL_CODES = {210, 212, 213}
-# Statuts qui demandent une action
+# Statuses that need action
 PROBLEM_CODES = {207, 208, 210, 213}
 
 def event_label(code):

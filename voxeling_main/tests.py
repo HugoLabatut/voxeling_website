@@ -1,4 +1,11 @@
+"""
+-> Gestionara - tests.py
+-> Tests: users, CMS, statistics, style, languages and modules
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import base64
+import time
 from smtplib import SMTPException
 from unittest.mock import patch
 
@@ -7,6 +14,8 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
+
+from .forms import contact_token
 from rest_framework.test import APIClient
 
 User = get_user_model()
@@ -21,8 +30,6 @@ class GestionaraUsersApiTests(TestCase):
 
     def user_url(self, user):
         return reverse("gestionara-update-user", kwargs={"user_id": user.pk})
-
-    # Modification
 
     def test_staff_cannot_edit_superuser(self):
         self.client.force_login(self.staff)
@@ -65,8 +72,6 @@ class GestionaraUsersApiTests(TestCase):
         response = self.client.patch(self.user_url(self.employee), {"email": "STAFF@example.com"}, format="json")
         self.assertEqual(response.status_code, 400)
 
-    # Création
-
     def test_create_user_sends_https_link_and_adds_employee_group(self):
         self.client.force_login(self.staff)
         response = self.client.post(
@@ -102,8 +107,6 @@ class GestionaraUsersApiTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertFalse(User.objects.filter(username="nouveau").exists())
 
-    # Authentification
-
     def test_basic_auth_is_refused(self):
         credentials = base64.b64encode(b"staff:Mdp-solide-123").decode()
         response = self.client.get(reverse("gestionara-users"), HTTP_AUTHORIZATION=f"Basic {credentials}")
@@ -129,9 +132,28 @@ class GestionaraLoginTests(TestCase):
         for _ in range(4):
             self.login("mauvais")
         self.assertEqual(self.login("Mdp-solide-123").status_code, 302)
-        self.assertIsNone(cache.get("gestionara-login-attempts:staff"))
+        self.client.logout()
+        for _ in range(4):
+            self.login("mauvais")
+        self.assertEqual(self.login("Mdp-solide-123").status_code, 302)
 
-# CMS
+    def test_admin_login_shares_the_lockout(self):
+        for _ in range(5):
+            self.client.post("/admin/login/", {"username": "staff", "password": "mauvais"})
+        self.client.post("/admin/login/", {"username": "staff", "password": "Mdp-solide-123"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(self.login("Mdp-solide-123").status_code, 429)
+
+    def test_lockout_does_not_block_the_owner_elsewhere(self):
+        for _ in range(5):
+            self.client.post(reverse("gestionara-login"), {"username": "staff", "password": "mauvais"}, HTTP_X_REAL_IP="203.0.113.7")
+        response = self.client.post(reverse("gestionara-login"), {"username": "staff", "password": "Mdp-solide-123"}, HTTP_X_REAL_IP="198.51.100.2")
+        self.assertEqual(response.status_code, 302)
+
+    def test_many_usernames_from_one_ip_are_blocked(self):
+        for number in range(20):
+            self.client.post(reverse("gestionara-login"), {"username": f"inconnu{number}", "password": "mauvais"})
+        self.assertEqual(self.login("Mdp-solide-123").status_code, 429)
 
 import io
 import shutil
@@ -353,8 +375,6 @@ class PublicPageTests(CmsTestCase):
     def test_admin_is_not_captured_by_cms(self):
         self.assertEqual(self.client.get("/admin/").status_code, 302)
 
-# Statistiques
-
 from .models import PageView, VisitSalt, ContactSubmission, DailyStat
 from .analytics import archive_old_stats
 
@@ -458,15 +478,65 @@ class StatsApiTests(CmsTestCase):
 
     def test_contact_message_is_counted(self):
         with patch("voxeling_main.views.EmailMessage.send"):
-            self.client.post(reverse("contact"), {
-                "name": "Durand",
-                "firstname": "Alice",
-                "email": "alice@example.com",
-                "message": "Bonjour, avez-vous de la place en juillet ?",
-            })
+            self.client.post(reverse("contact"), contact_data())
         self.assertEqual(ContactSubmission.objects.count(), 1)
 
-# v0.5 : paramètres de l'utilisateur, style du site, nouveaux blocs
+def contact_data(**changes):
+    return {
+        "name": "Durand",
+        "firstname": "Alice",
+        "email": "alice@example.com",
+        "message": "Bonjour, avez-vous de la place en juillet ?",
+        "started": contact_token(time.time() - 30),
+        **changes,
+    }
+
+class ContactFormTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def send(self, **changes):
+        return self.client.post(reverse("contact"), contact_data(**changes))
+
+    def test_message_is_sent(self):
+        with patch("voxeling_main.views.EmailMessage.send") as send:
+            response = self.send()
+        self.assertRedirects(response, reverse("success"))
+        send.assert_called_once()
+
+    def test_honeypot_pretends_success_without_sending(self):
+        with patch("voxeling_main.views.EmailMessage.send") as send:
+            response = self.send(website="https://spam.example")
+        self.assertRedirects(response, reverse("success"))
+        send.assert_not_called()
+        self.assertEqual(ContactSubmission.objects.count(), 0)
+
+    def test_too_fast_or_missing_token_is_refused(self):
+        with patch("voxeling_main.views.EmailMessage.send") as send:
+            self.assertEqual(self.send(started=contact_token()).status_code, 200)
+            self.assertEqual(self.send(started="").status_code, 200)
+        send.assert_not_called()
+
+    def test_subject_is_one_line(self):
+        sent = []
+        with patch("voxeling_main.views.EmailMessage.send", autospec=True, side_effect=lambda message, **kwargs: sent.append(message)):
+            self.send(name="Durand\r\nBcc: x@example.com")
+        self.assertEqual(sent[0].subject, "Nouveau message de contact = Durand Bcc: x@example.com Alice")
+        self.assertEqual(sent[0].bcc, [])
+
+    def test_sending_is_limited_per_hour(self):
+        with patch("voxeling_main.views.EmailMessage.send") as send:
+            for _ in range(5):
+                self.send()
+            response = self.send()
+        self.assertEqual(send.call_count, 5)
+        self.assertContains(response, "Réessayez dans une heure")
+
+    def test_mail_server_failure_shows_a_message(self):
+        with patch("voxeling_main.views.EmailMessage.send", side_effect=SMTPException("indisponible")):
+            response = self.send()
+        self.assertContains(response, "pas pu être envoyé")
+        self.assertEqual(ContactSubmission.objects.count(), 0)
 
 from .models import Document, SiteStyle
 from .blocks import clean_blocks, parse_video, BlockError
@@ -506,7 +576,7 @@ class UserSettingsApiTests(CmsTestCase):
         self.assertEqual(response.status_code, 204)
         self.employee.refresh_from_db()
         self.assertTrue(self.employee.check_password("Nouveau-mdp-456"))
-        # La session en cours reste ouverte
+        # The current session stays open
         self.assertEqual(self.client.get(reverse("gestionara-current-user")).status_code, 200)
 
 class SiteStyleTests(CmsTestCase):
@@ -603,17 +673,15 @@ class NewBlocksTests(CmsTestCase):
         self.assertIn("Tarifs 2027", html)
         self.assertIn(document.file.url, html)
         self.assertIn('data-embed-url="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"', html)
-        # Aucun lecteur chargé avant le clic du visiteur
+        # No player loaded before the visitor clicks
         self.assertNotIn("<iframe", html)
 
 class StaticVersionTests(CmsTestCase):
     def test_site_assets_carry_a_version(self):
-        # Une nouvelle version de style.css ne doit jamais être masquée par le cache du navigateur
+        # A new style.css must never be hidden by the browser cache
         html = self.client.get("/").content.decode()
         self.assertRegex(html, r'voxeling_main/style\.css\?v=\d+"')
         self.assertRegex(html, r'voxeling_main/cms\.js\?v=\d+"')
-
-# v0.6 : en-tête et pied de page, taille des images, langues
 
 from .models import UserPreferences
 
@@ -690,7 +758,7 @@ class LanguageTests(CmsTestCase):
         self.assertNotIn("Nos chambres", html)
         self.assertIn(">Home</a>", html)
         self.assertIn("Legal notice", html)
-        # Le choix de langue mène à la traduction, annoncée aussi aux moteurs de recherche
+        # The language switch leads to the translation, also announced to search engines
         self.assertIn('href="/chambres/" hreflang="fr"', html)
         self.assertIn('hreflang="fr" href="http://testserver/chambres/"', html)
 
@@ -738,7 +806,7 @@ class LanguageTests(CmsTestCase):
 
         self.assertEqual(self.client.post(url, {"language": "en"}, format="json").status_code, 400)
         self.assertEqual(self.client.post(url, {"language": "de"}, format="json").status_code, 400)
-        # La langue d'une page existante ne change pas
+        # An existing page's language doesn't change
         detail = reverse("gestionara-page-detail", kwargs={"page_id": english.pk})
         self.assertEqual(self.client.patch(detail, {"language": "fr"}, format="json").status_code, 400)
 
@@ -776,8 +844,6 @@ class InterfaceLanguageTests(CmsTestCase):
         self.assertEqual(UserPreferences.objects.get(user=self.employee).language, "en")
 
         self.assertEqual(self.client.patch(url, {"language": "klingon"}, format="json").status_code, 400)
-
-# v0.7 : contrat des modules (le module d'exemple a ses propres tests : modules/exemple/tests.py)
 
 import json as json_module
 from pathlib import Path

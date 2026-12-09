@@ -1,3 +1,9 @@
+"""
+-> Gestionara - invoicing.py
+-> Command: invoicing key and sync
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.core.management.base import BaseCommand
 
 from voxeling_main.invoicing.crypto import generate_key
@@ -13,7 +19,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if options["action"] == "generate-key":
-            # À garder secrète, et à ne jamais changer une fois des plateformes connectées
+            # Keep it secret, and never change it once platforms are connected
             self.stdout.write(generate_key())
             return
         result = sync_all()

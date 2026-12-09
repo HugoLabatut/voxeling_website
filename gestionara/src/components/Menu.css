@@ -1,3 +1,9 @@
+/**
+-> Gestionara - Menu.css
+-> Side menu styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 body {
     margin: 0;
 }
@@ -7,7 +13,6 @@ body {
     padding: 1rem;
 }
 
-/* Toujours la hauteur de l'écran : le menu reste en place quand la page défile */
 #menu-body {
     position: sticky;
     top: 0;
@@ -57,7 +62,7 @@ body {
     color: black;
 }
 
-/* Menu réduit : les icônes seules, le texte reste lu par les lecteurs d'écran */
+/* Collapsed menu: icons only, labels still read by screen readers */
 #menu-body.collapsed .menu-titlebar {
     flex-direction: column;
     gap: 0.25rem;

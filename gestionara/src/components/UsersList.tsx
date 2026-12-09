@@ -1,3 +1,9 @@
+/**
+-> Gestionara - UsersList.tsx
+-> Users table
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Edit, PlusCircle, Trash } from 'lucide-react';
 import UserRepository, { type ManagedUser } from '../core/repositories/UserRepository';
 import { useEffect, useState } from 'react';

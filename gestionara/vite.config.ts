@@ -1,3 +1,9 @@
+/**
+-> Gestionara - vite.config.ts
+-> Vite build configuration
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -12,12 +18,12 @@ export default defineConfig({
   },
   server: { fs: { allow: ['..'] } },
   build: {
-    // Lu par django-vite en production (dist/.vite/manifest.json)
+    // Read by django-vite in production (dist/.vite/manifest.json)
     manifest: true,
     outDir: 'dist',
     emptyOutDir: true,
     rolldownOptions: {
-      // Même point d'entrée que {% vite_asset 'src/main.tsx' %}
+      // Same entry point as {% vite_asset 'src/main.tsx' %}
       input: 'src/main.tsx',
     },
   },

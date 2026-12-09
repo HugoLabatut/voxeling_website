@@ -1,3 +1,9 @@
+/**
+-> Gestionara - ModuleRepository.tsx
+-> Installed modules API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type ModuleRole = 'Employee' | 'Reviewer' | 'Publisher';
@@ -16,9 +22,8 @@ export type InstalledModuleInfo = {
     author: string;
     dependencies: string[];
     enabled: boolean;
-    // Permissions accordées à l'utilisateur connecté
     granted: string[];
-    // Administrateurs seulement : rôles qui reçoivent chaque permission
+    // Admins only: roles granted each permission
     permissions?: ModulePermissionInfo[];
 }
 

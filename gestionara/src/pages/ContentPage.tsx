@@ -1,3 +1,9 @@
+/**
+-> Gestionara - ContentPage.tsx
+-> Pages list with their translations
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Edit, Eye, Languages, PlusCircle, Trash } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,7 +28,7 @@ export default function ContentPage() {
         return siteLanguages?.available_languages.find((option) => option.code === code)?.name ?? code;
     }
 
-    // Une page et ses traductions forment un groupe : la page d'origine, puis les autres
+    // A page and its translations form a group: the original first
     function groupOf(page: PageSummary): number {
         return page.translation_of ?? page.id;
     }

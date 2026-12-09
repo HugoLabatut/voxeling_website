@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicingSettingsPage.tsx
+-> Invoicing settings and platform connection (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Invoicing.css';
 import { Link2, Save, Unlink } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
@@ -7,7 +13,6 @@ import UserRepository from '../core/repositories/UserRepository';
 import InvoicingTabs from '../components/InvoicingTabs';
 import { useTranslation } from '../core/i18n';
 
-// Plateforme agréée, compte qui reçoit les paiements et mentions des factures (administrateurs)
 export default function InvoicingSettingsPage() {
     const { t, locale } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -28,7 +33,7 @@ export default function InvoicingSettingsPage() {
         .catch(() => setError('Impossible de charger les paramètres de facturation.'))
     }, []);
 
-    // Retour de la plateforme après la connexion : le message est affiché, l'adresse est nettoyée
+    // Back from the platform: show the message, then clean the URL
     useEffect(() => {
         if (searchParams.has('connected') || searchParams.has('error')) {
             setSearchParams({}, { replace: true });
@@ -67,7 +72,7 @@ export default function InvoicingSettingsPage() {
         setError('');
         try {
             const { url } = await new InvoicingRepository().startConnection(connector.name);
-            // L'administrateur autorise Gestionara sur le site de la plateforme, puis revient ici
+            // The admin authorizes Gestionara on the platform's site, then comes back here
             window.location.href = url;
         } catch (err) {
             setError(err instanceof Error ? err.message : t('La connexion a échoué.'));

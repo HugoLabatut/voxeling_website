@@ -1,12 +1,15 @@
-"""Texte enrichi des blocs « Texte » : le HTML de l'éditeur, réduit à une liste fermée de balises.
-
-Tout le reste (attributs, styles, scripts, images, iframes...) est retiré : le HTML gardé
-s'affiche tel quel sur le site, il ne doit rien pouvoir y exécuter.
 """
+-> Gestionara - rich_text.py
+-> Rich text sanitizer of text blocks
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+# Everything else (attributes, styles, scripts, images, iframes...) is removed:
+# the kept HTML is shown as is on the site and must not be able to run anything.
+
 from html import escape
 from html.parser import HTMLParser
 
-# Balise de l'éditeur → balise gardée (les navigateurs produisent les deux formes)
+# Editor tag → kept tag (browsers produce both forms)
 ALLOWED_TAGS = {
     "p": "p",
     "div": "p",
@@ -27,7 +30,7 @@ ALLOWED_TAGS = {
 
 VOID_TAGS = {"br"}
 
-# Balises dont le contenu même est retiré, pas seulement la balise
+# Removed along with their content
 DROPPED_CONTENT_TAGS = {"script", "style", "template", "iframe", "object", "embed", "svg", "math", "noscript", "textarea", "select", "head", "title"}
 
 class RichTextCleaner(HTMLParser):
@@ -48,7 +51,7 @@ class RichTextCleaner(HTMLParser):
         kept = ALLOWED_TAGS[tag]
 
         if kept == "p" and "p" in self.open_tags:
-            # Un paragraphe ne s'imbrique pas dans un autre : le précédent se ferme
+            # Paragraphs don't nest: close the previous one
             self.close_until("p")
         if kept == "li" and not any(parent in ("ul", "ol") for parent in self.open_tags):
             return
@@ -56,7 +59,7 @@ class RichTextCleaner(HTMLParser):
         if kept == "a":
             href = (dict(attrs).get("href") or "").strip()
             if not href or not self.is_safe_url(href):
-                # Lien refusé : le texte reste, sans le lien
+                # Rejected link: keep the text, drop the link
                 return
             external = href.startswith(("http://", "https://"))
             target = ' target="_blank" rel="noopener"' if external else ""
@@ -101,7 +104,7 @@ class RichTextCleaner(HTMLParser):
         return "".join(self.output).strip()
 
 def clean_rich_text(html, is_safe_url):
-    # Renvoie (HTML nettoyé, longueur du texte visible)
+    # Returns (clean HTML, visible text length)
     cleaner = RichTextCleaner(is_safe_url)
     cleaner.feed(html)
     cleaned = cleaner.result()

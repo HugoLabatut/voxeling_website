@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicesPage.tsx
+-> Invoices and credit notes list
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './Invoicing.css';
 import { AlertTriangle, FilePlus, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,7 +15,6 @@ import { useTranslation } from '../core/i18n';
 
 const FILTERS: (InvoiceStatus | '')[] = ['', 'draft', 'issued', 'paid', 'canceled'];
 
-// Factures et avoirs : brouillons, factures émises, suivi des statuts
 export default function InvoicesPage() {
     const { t, locale } = useTranslation();
     const navigate = useNavigate();

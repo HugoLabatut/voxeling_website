@@ -1,3 +1,9 @@
+"""
+-> Gestionara - serializers.py
+-> API serializers
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from django.contrib.auth.models import Group
@@ -92,7 +98,7 @@ class PasswordChangeSerializer(serializers.Serializer):
     old_password = serializers.CharField(trim_whitespace=False)
     new_password = serializers.CharField(trim_whitespace=False)
 
-    # Messages sans nom de champ : ils s'affichent tels quels dans Gestionara
+    # Messages without a field name are shown as is in Gestionara
     def validate(self, data):
         user = self.context["user"]
         if not user.check_password(data["old_password"]):
@@ -102,8 +108,6 @@ class PasswordChangeSerializer(serializers.Serializer):
         except DjangoValidationError as error:
             raise serializers.ValidationError(list(error.messages))
         return data
-
-# CMS
 
 class PageListSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
@@ -144,17 +148,17 @@ class PageSerializer(PageListSerializer):
             "created_at"
         )
         read_only_fields = ("translation_of", "status", "published_at", "created_at", "updated_at")
-        # Adresse unique par langue : vérifiée dans validate(), avec un message clair
+        # Unique per language: checked in validate() with a clear message
         validators = []
 
     def validate_slug(self, slug):
-        # Les modules installés ont leurs pages publiques sous /<nom>/
+        # Installed modules own /<name>/ for their public pages
         if slug in RESERVED_SLUGS or slug in settings.GESTIONARA_MODULES:
             raise serializers.ValidationError("Cette adresse est réservée par le site.")
         return slug
 
     def validate_language(self, language):
-        # Changer la langue d'une page mélangerait ses traductions : on traduit plutôt la page
+        # Changing the language would mix up translations: translate the page instead
         if self.instance and language != self.instance.language:
             raise serializers.ValidationError("La langue d'une page ne change pas : traduisez-la plutôt.")
         return language
@@ -182,8 +186,8 @@ class PageSerializer(PageListSerializer):
         return self.clean_custom_code("custom_js", code, "</script")
 
     def clean_custom_code(self, field, code, closing_tag):
-        # Le JavaScript d'une page s'exécute chez chaque visiteur, et dans la prévisualisation
-        # avec la session de qui l'ouvre : seul un administrateur l'écrit
+        # Page JavaScript runs for every visitor, and in the preview with the viewer's
+        # session: only an admin may write it
         code = code.strip()
         current = getattr(self.instance, field, "")
         request = self.context.get("request")
@@ -191,7 +195,7 @@ class PageSerializer(PageListSerializer):
             raise serializers.ValidationError("Seul un administrateur modifie le code personnalisé d'une page.")
         if len(code) > CUSTOM_CODE_MAX_LENGTH:
             raise serializers.ValidationError(f"Le code dépasse {CUSTOM_CODE_MAX_LENGTH} caractères.")
-        # Le code est inséré tel quel dans <style> ou <script> : il ne doit pas pouvoir en sortir
+        # Inserted as is in <style> or <script>: it must not be able to break out
         if closing_tag in code.lower() or "<!--" in code:
             raise serializers.ValidationError(f"Le code ne peut pas contenir « {closing_tag}> » ni « <!-- ».")
         return code
@@ -268,7 +272,7 @@ class DocumentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Le fichier d'un document ne peut pas être remplacé.")
         if file.size > settings.GESTIONARA_DOCUMENT_MAX_SIZE:
             raise serializers.ValidationError("Le document dépasse 10 Mo.")
-        # Le nom ne suffit pas : on vérifie la signature d'un vrai PDF
+        # The name isn't enough: check for a real PDF signature
         header = file.read(5)
         file.seek(0)
         if not file.name.lower().endswith(".pdf") or header != b"%PDF-":
@@ -341,12 +345,12 @@ class SiteStyleSerializer(serializers.ModelSerializer):
         return footer_text.strip()
 
     def validate(self, data):
-        # Liens des réseaux sociaux : adresses https uniquement
+        # https URLs only
         for field in ("facebook_url", "instagram_url", "linkedin_url"):
             if data.get(field) and not data[field].startswith("https://"):
                 raise serializers.ValidationError({field: "Le lien doit commencer par https://."})
 
-        # Couleurs enregistrées en minuscules : #1371ff et #1371FF sont la même couleur
+        # Stored lowercase: #1371ff and #1371FF are the same color
         for field in ("primary_color", "background_color", "text_color", "header_color", "footer_color"):
             if field in data:
                 data[field] = data[field].lower()
@@ -390,7 +394,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
         known = [code for code, _ in settings.LANGUAGES]
         if not isinstance(languages, list) or any(code not in known for code in languages):
             raise serializers.ValidationError("Langue inconnue.")
-        # La langue par défaut reste ouverte : c'est elle qui sert les adresses sans préfixe
+        # The default language stays open: it serves the unprefixed URLs
         return [code for code in known if code in languages or code == settings.LANGUAGE_CODE]
 
 class SiteIdentitySerializer(serializers.ModelSerializer):
@@ -422,7 +426,6 @@ class SiteIdentitySerializer(serializers.ModelSerializer):
         )
 
     def to_internal_value(self, data):
-        # Espaces superflus retirés de tous les textes
         data = {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}
         return super().to_internal_value(data)
 
@@ -444,5 +447,5 @@ class SiteIdentitySerializer(serializers.ModelSerializer):
         return host_url
 
     def validate_home_page(self, page):
-        # L'accueil suit les traductions : on garde la page d'origine
+        # The home page follows translations: keep the original page
         return page.translation_root() if page else None

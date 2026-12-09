@@ -1,3 +1,9 @@
+"""
+-> Gestionara - serializers.py
+-> Invoicing API serializers
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import re
 from decimal import Decimal
 
@@ -15,7 +21,7 @@ class InvoicingSettingsSerializer(serializers.ModelSerializer):
         fields = ("connector", "iban", "vat_exempt", "default_due_days", "terms")
 
     def validate_iban(self, iban):
-        # Espaces retirés, majuscules ; clé de contrôle vérifiée (modulo 97, ISO 13616)
+        # Spaces removed, uppercase; check digits verified (mod 97, ISO 13616)
         iban = re.sub(r"\s+", "", iban).upper()
         if not iban:
             return iban
@@ -26,7 +32,7 @@ class InvoicingSettingsSerializer(serializers.ModelSerializer):
         return iban
 
     def validate_default_due_days(self, days):
-        # Délai légal maximal : 60 jours après la date d'émission
+        # Legal maximum: 60 days after the issue date
         if not 0 <= days <= 60:
             raise serializers.ValidationError("L'échéance va de 0 à 60 jours.")
         return days
@@ -58,7 +64,6 @@ class InvoiceCustomerSerializer(serializers.ModelSerializer):
             "created_at"
         )
         read_only_fields = ("created_at",)
-        # Formats vérifiés après nettoyage des espaces (validate_siren, validate_vat_number)
         extra_kwargs = {"siren": {"validators": []}, "vat_number": {"validators": []}}
 
     def get_invoice_count(self, customer):
@@ -71,7 +76,6 @@ class InvoiceCustomerSerializer(serializers.ModelSerializer):
         return vat_number
 
     def validate_siren(self, siren):
-        # « 123 456 789 » comme sur un extrait Kbis
         siren = siren.replace(" ", "")
         if siren:
             siren_validator(siren)
@@ -97,7 +101,7 @@ class InvoiceCustomerSerializer(serializers.ModelSerializer):
         return data
 
     def update(self, customer, validated_data):
-        # Le client sera recréé sur la plateforme à la prochaine facture, avec ses nouvelles informations
+        # Recreated on the platform with the next invoice, with the new details
         validated_data["remote_ids"] = {}
         return super().update(customer, validated_data)
 

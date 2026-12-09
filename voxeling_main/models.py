@@ -1,3 +1,9 @@
+"""
+-> Gestionara - models.py
+-> Data models: site, pages, media, statistics, modules and invoicing
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import uuid
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -9,7 +15,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone, translation
 
-# Adresses déjà utilisées par le site : une page du CMS ne peut pas les prendre
+# URLs already used by the site: a CMS page can't take them
 RESERVED_SLUGS = {
     "admin",
     "api",
@@ -30,10 +36,9 @@ def media_upload_to(instance, filename):
     extension = Path(filename).suffix.lower()
     return f"gestionara/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{extension}"
 
-# Create your models here.
 class SiteSettings(models.Model):
     validation_enabled = models.BooleanField(default=False)
-    # Langues ouvertes aux visiteurs ; la langue par défaut l'est toujours
+    # Languages open to visitors; the default language always is
     languages = models.JSONField(default=default_languages)
 
     class Meta:
@@ -53,8 +58,6 @@ class SiteSettings(models.Model):
             if code == settings.LANGUAGE_CODE or code in self.languages
         ]
 
-# Préférences d'un utilisateur de Gestionara
-
 class UserPreferences(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="preferences")
     language = models.CharField(max_length=10, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE)
@@ -71,11 +74,11 @@ class UserPreferences(models.Model):
         preferences, _ = cls.objects.get_or_create(user=user)
         return preferences
 
-# Style du site : seules des valeurs connues ou vérifiées arrivent dans la feuille de style
+# Only known or validated values reach the site stylesheet
 
 HEX_COLOR = RegexValidator(r"^#[0-9a-fA-F]{6}$", "Une couleur s'écrit #RRGGBB.")
 
-# clé : (nom affiché, famille et graisses pour Google Fonts, famille de secours)
+# key: (display name, Google Fonts family and weights, fallback family)
 SITE_FONTS = {
     "source-sans-3": ("Source Sans 3", "Source+Sans+3:ital,wght@0,200..900;1,200..900", "sans-serif"),
     "inter": ("Inter", "Inter:wght@100..900", "sans-serif"),
@@ -97,7 +100,7 @@ def font_stack(key):
     return f"'{name}', system-ui, {fallback}"
 
 def readable_text_on(color):
-    # Noir ou blanc, selon ce qui se lit le mieux sur la couleur donnée (WCAG)
+    # Black or white, whichever reads best on the color (WCAG)
     channels = []
     for index in (1, 3, 5):
         value = int(color[index:index + 2], 16) / 255
@@ -121,7 +124,7 @@ class SiteStyle(models.Model):
         on_delete=models.SET_NULL,
         related_name="+"
     )
-    # Icône de l'onglet du navigateur ; sans elle, le logo
+    # Falls back to the logo
     favicon = models.ForeignKey(
         "Media",
         null=True,
@@ -136,7 +139,6 @@ class SiteStyle(models.Model):
     heading_font = models.CharField(max_length=30, choices=FONT_CHOICES, default="source-sans-3")
     corners = models.CharField(max_length=10, choices=Corners.choices, default=Corners.ROUND)
 
-    # En-tête et pied de page
     class BarShape(models.TextChoices):
         ROUNDED = "rounded", "Arrondie"
         STRAIGHT = "straight", "Droite"
@@ -175,7 +177,7 @@ class SiteStyle(models.Model):
         return "https://fonts.googleapis.com/css2?" + "&".join(f"family={family}" for family in families) + "&display=swap"
 
     def header_background(self):
-        # Sans couleur propre, l'en-tête prend la couleur principale
+        # Without its own color, the header uses the primary color
         return (self.header_color and self.safe_color("header_color")) or self.safe_color("primary_color")
 
     def social_links(self):
@@ -205,7 +207,7 @@ class SiteStyle(models.Model):
         }
 
     def ink_theme(self):
-        # Thème Bootstrap de l'en-tête : texte clair sur une couleur foncée
+        # Bootstrap theme: light text on a dark color
         return "dark" if readable_text_on(self.header_background()) == "#ffffff" else "light"
 
     def footer_theme(self):
@@ -218,7 +220,7 @@ class SiteStyle(models.Model):
         icon = self.favicon or self.logo
         return icon.file.url if icon else ""
 
-# Identité de l'éditeur du site : mentions légales, confidentialité, balises meta (une seule ligne)
+# Site publisher identity: legal notice, privacy, meta tags (single row)
 
 class SiteIdentity(models.Model):
     company_name = models.CharField(max_length=200, blank=True)
@@ -227,11 +229,11 @@ class SiteIdentity(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=30, blank=True)
     siren = models.CharField(max_length=14, blank=True)
-    # Immatriculation (RCS, RM...) et capital, pour une société
+    # Registration (RCS, RM...) and share capital, for a company
     registration = models.CharField(max_length=200, blank=True)
     naf_code = models.CharField(max_length=10, blank=True)
     vat_number = models.CharField(max_length=20, blank=True)
-    # Franchise en base de TVA : mention « TVA non applicable, art. 293 B du CGI »
+    # VAT exemption: adds the "TVA non applicable, art. 293 B du CGI" notice
     vat_exempt = models.BooleanField(default=False)
     publisher = models.CharField(max_length=120, blank=True)
 
@@ -240,9 +242,8 @@ class SiteIdentity(models.Model):
     host_phone = models.CharField(max_length=120, blank=True)
     host_url = models.URLField(blank=True)
 
-    # Description courte du site, pour les moteurs de recherche et les partages
     description = models.CharField(max_length=300, blank=True)
-    # Page du CMS affichée à l'accueil ; sans elle, un accueil simple
+    # CMS page shown as home; without it, a simple home page
     home_page = models.ForeignKey(
         "Page",
         null=True,
@@ -263,7 +264,7 @@ class SiteIdentity(models.Model):
         return identity
 
     def missing_legal_fields(self):
-        # Mentions obligatoires (loi pour la confiance dans l'économie numérique, art. 6)
+        # Mandatory notices (French LCEN law, art. 6)
         required = {
             "company_name": "nom ou raison sociale",
             "address": "adresse",
@@ -345,7 +346,7 @@ class Page(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255)
     language = models.CharField(max_length=10, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE)
-    # Page d'origine dont celle-ci est la traduction (vide pour la page d'origine)
+    # Original page this one translates (empty for the original)
     translation_of = models.ForeignKey(
         "self",
         null=True,
@@ -362,7 +363,7 @@ class Page(models.Model):
     seo_title = models.CharField(max_length=255, blank=True)
     seo_description = models.CharField(max_length=300, blank=True)
     noindex = models.BooleanField(default=False)
-    # Code ajouté à la page publiée ; seuls les administrateurs le modifient
+    # Added to the published page; only admins edit it
     custom_css = models.TextField(blank=True)
     custom_js = models.TextField(blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
@@ -379,7 +380,7 @@ class Page(models.Model):
     class Meta:
         ordering = ["title"]
         constraints = [
-            # Une même adresse peut servir une fois par langue : /chambres/ et /en/chambres/
+            # One slug per language: /chambres/ and /en/chambres/
             models.UniqueConstraint(fields=["slug", "language"], name="unique_page_slug_per_language")
         ]
 
@@ -398,7 +399,7 @@ class Page(models.Model):
         return Page.objects.filter(models.Q(pk=root.pk) | models.Q(translation_of=root))
 
     def delete(self, *args, **kwargs):
-        # Les traductions restent liées entre elles : la plus ancienne devient la page d'origine
+        # Translations stay linked: the oldest becomes the original
         translations = list(self.translations.order_by("id"))
         if translations:
             new_root = translations[0]
@@ -444,7 +445,7 @@ class MenuItem(models.Model):
             return self.page.get_absolute_url()
         return self.url
 
-# Statistiques : aucune donnée qui permette de suivre une personne d'un jour à l'autre
+# Statistics: nothing can track a person from one day to the next
 
 class VisitSalt(models.Model):
     day = models.DateField(unique=True)
@@ -468,7 +469,7 @@ class PageView(models.Model):
 
     day = models.DateField(db_index=True)
     path = models.CharField(max_length=255)
-    # Empreinte de l'IP et du navigateur, salée avec un sel qui change chaque jour
+    # IP and browser fingerprint, salted with a daily salt
     visitor = models.CharField(max_length=64)
     source = models.CharField(max_length=20, choices=Source.choices)
     referrer_host = models.CharField(max_length=255, blank=True)
@@ -483,7 +484,7 @@ class ContactSubmission(models.Model):
     def __str__(self):
         return f"Message du {self.day}"
 
-# Ce qui reste des visites une fois les données brutes supprimées (après 13 mois)
+# What remains once raw visits are deleted (after 13 months)
 class DailyStat(models.Model):
     day = models.DateField(unique=True)
     views = models.PositiveIntegerField(default=0)
@@ -496,12 +497,12 @@ class DailyStat(models.Model):
     def __str__(self):
         return f"Statistiques du {self.day}"
 
-# Modules : leur code est dans modules/<nom>/, leur état ici
+# Module code lives in modules/<name>/, its state here
 
 class InstalledModule(models.Model):
     name = models.CharField(max_length=40, unique=True)
     version = models.CharField(max_length=20)
-    # Un module installé reste invisible tant qu'un administrateur ne l'a pas activé
+    # An installed module stays hidden until an admin enables it
     enabled = models.BooleanField(default=False)
     installed_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -526,16 +527,16 @@ class ModuleTaskRun(models.Model):
     def __str__(self):
         return f"{self.module}.{self.task}"
 
-# Facturation électronique : Gestionara prépare les factures, une plateforme agréée (PA) les émet
+# E-invoicing: Gestionara prepares invoices, an approved platform (PA) issues them
 
 VAT_RATES = ("0", "2.1", "5.5", "10", "20")
 
 class InvoicingSettings(models.Model):
-    # Plateforme agréée qui émet les factures (voir invoicing/connectors)
+    # See invoicing/connectors
     connector = models.CharField(max_length=20, blank=True)
-    # Compte qui reçoit les paiements, imprimé sur les factures (saisi par un administrateur)
+    # Account receiving payments, printed on invoices
     iban = models.CharField(max_length=34, blank=True)
-    # Franchise en base de TVA (art. 293 B du CGI) : factures sans TVA, avec la mention légale
+    # VAT exemption (art. 293 B CGI): invoices without VAT, with the legal notice
     vat_exempt = models.BooleanField(default=False)
     default_due_days = models.PositiveSmallIntegerField(default=30)
     terms = models.TextField(
@@ -558,12 +559,12 @@ class InvoicingSettings(models.Model):
 
 class PlatformConnection(models.Model):
     connector = models.CharField(max_length=20, unique=True)
-    # Jetons chiffrés avec GESTIONARA_ENCRYPTION_KEY : jamais lisibles en clair dans la base
+    # Encrypted with GESTIONARA_ENCRYPTION_KEY, never stored in clear
     access_token = models.TextField()
     refresh_token = models.TextField(blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     account_name = models.CharField(max_length=255, blank=True)
-    # Données utiles de la plateforme, sans secret
+    # Platform data, no secrets
     account_data = models.JSONField(default=dict, blank=True)
     connected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     connected_at = models.DateTimeField(auto_now_add=True)
@@ -591,7 +592,7 @@ class InvoiceCustomer(models.Model):
     zip_code = models.CharField(max_length=20)
     city = models.CharField(max_length=50)
     country_code = models.CharField(max_length=2, default="FR")
-    # Identifiant du client sur chaque plateforme : {"qonto": "uuid"}
+    # {"qonto": "uuid"}
     remote_ids = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -622,25 +623,25 @@ class Invoice(models.Model):
 
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.INVOICE)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
-    # Une facture émise ne se supprime pas : elle est archivée 10 ans (art. L123-22 du Code de commerce)
+    # An issued invoice is never deleted: it is kept 10 years (art. L123-22 of the Commercial Code)
     customer = models.ForeignKey(InvoiceCustomer, on_delete=models.PROTECT, related_name="invoices")
     credited_invoice = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="credit_notes")
     reason = models.CharField(max_length=500, blank=True)
     issue_date = models.DateField(null=True, blank=True)
     due_date = models.DateField(null=True, blank=True)
-    # Numéro attribué par la plateforme à l'émission
+    # Assigned by the platform when issued
     number = models.CharField(max_length=40, blank=True)
     connector = models.CharField(max_length=20, blank=True)
     remote_id = models.CharField(max_length=64, blank=True)
     attachment_id = models.CharField(max_length=64, blank=True)
     public_url = models.URLField(max_length=500, blank=True)
-    # Envoyée sur le réseau de facturation électronique (sinon : facture émise sans transmission, par exemple à un particulier)
+    # Sent over the e-invoicing network (otherwise issued without transmission, e.g. to an individual)
     einvoice_sent = models.BooleanField(default=False)
-    # Cycle de vie renvoyé par la plateforme : [{"code": 200, "date": "...", "reason": "..."}]
+    # [{"code": 200, "date": "...", "reason": "..."}]
     lifecycle = models.JSONField(default=list, blank=True)
     sync_error = models.TextField(blank=True)
     synced_at = models.DateTimeField(null=True, blank=True)
-    # Facture créée par un module (réservation, vente...) : le module la retrouve avec source_ref
+    # Invoice created by a module (booking, sale...), found again via source_ref
     source_module = models.CharField(max_length=40, blank=True)
     source_ref = models.CharField(max_length=100, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
@@ -671,10 +672,10 @@ class InvoiceLine(models.Model):
     position = models.PositiveSmallIntegerField(default=0)
     title = models.CharField(max_length=40)
     description = models.CharField(max_length=300, blank=True)
-    # Négative dans un avoir
+    # Negative in a credit note
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     unit = models.CharField(max_length=20, blank=True)
-    # Prix unitaire hors taxes
+    # Excluding VAT
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
     vat_rate = models.DecimalField(max_digits=4, decimal_places=1, choices=[(Decimal(rate), f"{rate} %") for rate in VAT_RATES])
 

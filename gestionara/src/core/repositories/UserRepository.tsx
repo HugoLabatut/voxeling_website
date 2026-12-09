@@ -1,3 +1,9 @@
+/**
+-> Gestionara - UserRepository.tsx
+-> Users API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type Profile = {
@@ -14,7 +20,7 @@ export type UserResponse = Profile & {
     can_publish: boolean;
     can_review: boolean;
     validation_enabled: boolean;
-    // Administrateur, ou permission « Gérer les factures »
+    // Admin, or the "manage invoices" permission
     can_invoice: boolean;
 }
 

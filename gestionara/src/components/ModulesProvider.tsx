@@ -1,9 +1,14 @@
+/**
+-> Gestionara - ModulesProvider.tsx
+-> Loads the module state for the whole back office
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import ModuleRepository, { type InstalledModuleInfo } from '../core/repositories/ModuleRepository';
 import { activeModules } from '../core/modules';
 import { ModulesContext } from '../core/modulesContext';
 
-// Charge l'état des modules une fois pour tout Gestionara (menu, pages, éditeur, accueil)
 export default function ModulesProvider({ children }: { children: ReactNode }) {
     const [installed, setInstalled] = useState<InstalledModuleInfo[]>([]);
 

@@ -1,5 +1,5 @@
-/* Styles du module sur le site public, et dans l'aperçu de l'éditeur (importé par front/index.tsx).
-   Les variables --voxeling-* sont celles du style du site choisi dans Gestionara. */
+/* Module styles on the public site and in the editor preview (imported by front/index.tsx).
+   --voxeling-* variables come from the site style chosen in Gestionara. */
 
 .exemple-annonces {
     list-style: none;

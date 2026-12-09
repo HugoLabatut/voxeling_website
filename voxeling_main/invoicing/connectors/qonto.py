@@ -1,3 +1,9 @@
+"""
+-> Gestionara - qonto.py
+-> Qonto connector: OAuth, customers, invoices and received invoices
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -13,9 +19,8 @@ from ..errors import InvoicingError, PlatformError
 from ..http import request_json
 from .base import Connector
 
-# Droits demandés à l'utilisateur Qonto (offline_access : rester connecté plus d'une heure).
-# Pas de organization.read : il donne accès aux comptes bancaires et demande une licence DSP2 ;
-# l'IBAN qui reçoit les paiements est saisi dans les paramètres.
+# offline_access keeps the connection beyond one hour. No organization.read: it exposes
+# bank accounts and requires a PSD2 license; the receiving IBAN is entered in the settings.
 SCOPES = (
     "offline_access",
     "client.read",
@@ -26,10 +31,10 @@ SCOPES = (
     "attachment.read",
 )
 
-# Unités de Gestionara vers celles de Qonto (codes EN 16931) ; les autres deviennent « unit »
+# Gestionara units to Qonto ones (EN 16931 codes); others become "unit"
 UNITS = {"heure": "hour", "jour": "day"}
 
-# Franchise en base de TVA (art. 293 B du CGI)
+# VAT exemption (art. 293 B of the French tax code)
 VAT_EXEMPTION_REASON = "S293B"
 VAT_EXEMPTION_MENTION = "TVA non applicable, art. 293 B du CGI"
 
@@ -43,7 +48,7 @@ STATUSES = {
 RECONNECT = "La connexion à Qonto a expiré : reconnectez Qonto dans les paramètres de facturation."
 
 def decimal_string(value):
-    # Qonto attend des décimaux en texte : "20.00", "0.055"
+    # Qonto expects decimals as strings: "20.00", "0.055"
     text = format(Decimal(value).normalize(), "f")
     return text if text != "-0" else "0"
 
@@ -55,8 +60,6 @@ def amount(value):
 class QontoConnector(Connector):
     name = "qonto"
     label = "Qonto"
-
-    # Connexion
 
     def is_configured(self):
         return bool(settings.QONTO_CLIENT_ID and settings.QONTO_CLIENT_SECRET)
@@ -80,7 +83,7 @@ class QontoConnector(Connector):
 
     def store_tokens(self, connection, tokens):
         connection.access_token = encrypt(tokens["access_token"])
-        # Le jeton de renouvellement ne sert qu'une fois : Qonto en donne un nouveau à chaque renouvellement
+        # A refresh token works once: Qonto issues a new one on every refresh
         connection.refresh_token = encrypt(tokens.get("refresh_token", ""))
         connection.expires_at = timezone.now() + timedelta(seconds=int(tokens.get("expires_in", 3600)))
 
@@ -108,7 +111,7 @@ class QontoConnector(Connector):
         return decrypt(self.connection.access_token)
 
     def renew(self):
-        # Verrou : deux processus ne doivent pas utiliser le même jeton de renouvellement
+        # Two processes must not use the same refresh token
         with transaction.atomic():
             connection = PlatformConnection.objects.select_for_update().get(pk=self.connection.pk)
             if connection.expires_at and connection.expires_at > timezone.now() + timedelta(seconds=60):
@@ -145,8 +148,6 @@ class QontoConnector(Connector):
                 )
             raise
 
-    # Clients
-
     def client_payload(self, customer):
         payload = {
             "kind": customer.kind,
@@ -167,7 +168,7 @@ class QontoConnector(Connector):
             payload["last_name"] = customer.last_name
         if customer.siren:
             payload["tax_identification_number"] = customer.siren
-            # Adresse de facturation électronique : le SIREN, inscrit à l'annuaire
+            # E-invoicing address: the SIREN, listed in the directory
             payload["e_invoicing_address"] = customer.siren[:9]
         if customer.vat_number:
             payload["vat_number"] = customer.vat_number
@@ -181,8 +182,6 @@ class QontoConnector(Connector):
         customer.remote_ids = {**customer.remote_ids, self.name: client["id"]}
         customer.save(update_fields=["remote_ids"])
         return client
-
-    # Factures
 
     def items(self, invoice, vat_exempt):
         items = []
@@ -207,7 +206,7 @@ class QontoConnector(Connector):
             return self.issue_credit_note(invoice, invoicing_settings)
 
         client = self.ensure_client(invoice.customer)
-        # Déjà créée lors d'un essai précédent : on ne la crée pas deux fois
+        # Already created by a previous attempt: don't create it twice
         if not invoice.remote_id:
             body = {
                 "client_id": client["id"],
@@ -228,7 +227,7 @@ class QontoConnector(Connector):
             self.apply(invoice, created)
             invoice.save()
 
-        # Transmission sur le réseau de facturation électronique, si le destinataire y est inscrit
+        # Sent over the e-invoicing network if the recipient is registered
         if client.get("e_invoicing_reachable") and not invoice.einvoice_sent:
             self.api("POST", f"client_invoices/{invoice.remote_id}/send_by_einvoice")
             invoice.einvoice_sent = True
@@ -253,7 +252,6 @@ class QontoConnector(Connector):
         invoice.save()
 
     def apply(self, invoice, data):
-        # Recopie ce que la plateforme sait de la facture
         if data.get("status") in STATUSES and invoice.kind == Invoice.Kind.INVOICE:
             invoice.status = STATUSES[data["status"]]
         invoice.number = data.get("number") or invoice.number
@@ -294,8 +292,6 @@ class QontoConnector(Connector):
         self.apply(invoice, data.get("client_invoice", {}))
         invoice.status = Invoice.Status.CANCELED
         invoice.save()
-
-    # Factures reçues
 
     def received_invoices(self):
         page = 1

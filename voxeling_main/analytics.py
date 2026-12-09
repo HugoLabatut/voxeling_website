@@ -1,3 +1,9 @@
+"""
+-> Gestionara - analytics.py
+-> Cookie-less audience measurement and dashboard statistics
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import hashlib
 import logging
 import re
@@ -14,10 +20,10 @@ from .models import VisitSalt, PageView, ContactSubmission, DailyStat, Page
 
 logger = logging.getLogger(__name__)
 
-# Mesure d'audience sans cookie : une visite = un visiteur sur une journée.
-# L'IP n'est jamais enregistrée ; son empreinte change chaque jour avec le sel.
+# Cookie-less: a visit is one visitor on one day. IPs are never stored;
+# their fingerprint changes every day with the salt.
 
-RAW_DATA_DAYS = 395  # 13 mois
+RAW_DATA_DAYS = 395  # 13 months
 
 IGNORED_PREFIXES = ("/gestionara/", "/api/", "/admin/", "/static/", "/media/")
 
@@ -53,16 +59,16 @@ def should_count(request, response):
         return False
     if request.path.startswith(IGNORED_PREFIXES):
         return False
-    # L'équipe qui consulte son propre site ne fausse pas les chiffres
+    # The team browsing its own site doesn't skew the numbers
     if getattr(request, "user", None) is not None and request.user.is_authenticated:
         return False
-    # Pages préchargées par le navigateur : pas encore vues
+    # Browser prefetches aren't views
     if "prefetch" in request.headers.get("Sec-Purpose", "") or request.headers.get("Purpose") == "prefetch":
         return False
     return not is_bot(request.headers.get("User-Agent", ""))
 
 def client_ip(request):
-    # nginx transmet l'IP d'origine dans X-Real-IP (voir le README)
+    # nginx passes the client IP in X-Real-IP (see README)
     return request.headers.get("X-Real-IP") or request.META.get("REMOTE_ADDR", "")
 
 def daily_salt(day):
@@ -74,10 +80,10 @@ def daily_salt(day):
         with transaction.atomic():
             salt = VisitSalt.objects.create(day=day, value=secrets.token_hex(32))
     except IntegrityError:
-        # Un autre processus vient de créer le sel du jour
+        # Another process just created today's salt
         return VisitSalt.objects.get(day=day).value
 
-    # Sans les anciens sels, les empreintes passées ne peuvent plus être recalculées
+    # Without old salts, past fingerprints can't be recomputed
     VisitSalt.objects.filter(day__lt=day).delete()
     return salt.value
 
@@ -129,19 +135,16 @@ class PageViewMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if should_count(request, response):
-            # Une mesure ratée ne doit jamais casser une page du site
+            # A failed measurement must never break a page
             try:
                 record_page_view(request)
             except DatabaseError:
                 logger.exception("Enregistrement de la visite impossible")
         return response
 
-# Lecture des statistiques pour le tableau de bord
-
 def period_totals(start, end):
     views = PageView.objects.filter(day__range=(start, end))
     contacts = ContactSubmission.objects.filter(day__range=(start, end)).count()
-    # Le sel change chaque jour : un visiteur distinct par jour = une visite
     daily = views.values("day").annotate(views=Count("id"), visits=Count("visitor", distinct=True))
     totals = {
         "views": sum(row["views"] for row in daily),
@@ -149,7 +152,7 @@ def period_totals(start, end):
         "contacts": contacts,
     }
 
-    # Jours plus anciens que 13 mois : seuls les agrégats existent encore
+    # Days older than 13 months only have aggregates
     archived = DailyStat.objects.filter(day__range=(start, end))
     for stat in archived:
         totals["views"] += stat.views
@@ -158,14 +161,14 @@ def period_totals(start, end):
     return totals
 
 def visits_by(queryset, field):
-    # Une visite = un visiteur sur une journée : on compte jour par jour, puis on additionne
+    # A visit is one visitor on one day: count per day, then sum
     totals = {}
     for row in queryset.values(field, "day").annotate(visits=Count("visitor", distinct=True)):
         totals[row[field]] = totals.get(row[field], 0) + row["visits"]
     return totals
 
 def page_title(path, titles):
-    # /en/contact/ : la page fixe "Contact", dans sa version anglaise
+    # /en/contact/: the fixed "Contact" page, English version
     language = translation.get_language_from_path(path)
     static_path = path[len(language) + 1:] if language else path
     if static_path in STATIC_PAGE_TITLES:
@@ -212,7 +215,7 @@ def dashboard_stats(days):
         for row in views.values("path").annotate(views=Count("id")).order_by("-views", "path")[:10]
     ]
 
-    # Une visite compte une fois par source d'arrivée : la navigation interne n'en est pas une
+    # A visit counts once per source; internal navigation isn't a source
     sources = visits_by(views.exclude(source=PageView.Source.INTERNAL), "source")
     devices = visits_by(views, "device")
     referrers = sorted(
@@ -239,7 +242,7 @@ def dashboard_stats(days):
         "referrers": [{"host": host, "visits": visits} for host, visits in referrers],
     }
 
-# Conservation : données brutes 13 mois au plus, agrégats ensuite
+# Retention: raw data 13 months at most, aggregates afterwards
 
 @transaction.atomic
 def archive_old_stats(today=None):

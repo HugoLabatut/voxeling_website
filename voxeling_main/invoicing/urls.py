@@ -1,3 +1,9 @@
+"""
+-> Gestionara - urls.py
+-> Invoicing API URLs
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.urls import path
 
 from . import views
@@ -5,7 +11,7 @@ from . import views
 urlpatterns = [
     path("api/gestionara/invoicing/settings/", views.invoicing_settings, name="gestionara-invoicing-settings"),
     path("api/gestionara/invoicing/connectors/<str:name>/", views.connector_detail, name="gestionara-invoicing-connector"),
-    # Adresse de retour déclarée auprès de chaque plateforme (application OAuth de Voxeling)
+    # Callback URL registered with each platform (Voxeling's OAuth app)
     path("api/gestionara/invoicing/<str:name>/callback/", views.connector_callback, name="gestionara-invoicing-callback"),
     path("api/gestionara/invoicing/customers/", views.customers, name="gestionara-invoicing-customers"),
     path("api/gestionara/invoicing/customers/<int:customer_id>/", views.customer_detail, name="gestionara-invoicing-customer"),

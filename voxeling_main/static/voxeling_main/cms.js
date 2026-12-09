@@ -1,4 +1,4 @@
-// Vidéos des pages : le lecteur YouTube ou Vimeo n'est chargé qu'au clic du visiteur
+// The YouTube or Vimeo player only loads when the visitor clicks
 document.addEventListener("click", (event) => {
     const link = event.target.closest(".cms-video-consent[data-embed-url]");
     if (!link) {
@@ -16,7 +16,7 @@ document.addEventListener("click", (event) => {
     frame.focus();
 });
 
-// Carrousels : pas de défilement automatique pour qui a demandé à réduire les animations
+// No carousel autoplay for visitors who prefer reduced motion
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.querySelectorAll(".cms-carousel[data-bs-ride]").forEach((carousel) => {
         carousel.removeAttribute("data-bs-ride");

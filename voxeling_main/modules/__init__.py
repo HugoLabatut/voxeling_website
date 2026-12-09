@@ -1,4 +1,8 @@
-# Ce qu'un module importe pour s'accrocher à Gestionara (voir docs/modules.md)
+"""
+-> Gestionara - __init__.py
+-> What a module imports to hook into Gestionara (see docs/modules.md)
+-> Copyright (c) Voxeling. All rights reserved.
+"""
 
 from .config import ModuleConfig
 from .contract import BlockError, ModuleBlock, ModuleTask

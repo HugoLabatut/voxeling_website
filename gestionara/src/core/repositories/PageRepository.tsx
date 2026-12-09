@@ -1,3 +1,9 @@
+/**
+-> Gestionara - PageRepository.tsx
+-> Pages API and block types
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type PageStatus = 'draft' | 'review' | 'scheduled' | 'published' | 'archived';
@@ -10,22 +16,36 @@ export const PAGE_STATUS_LABELS: Record<PageStatus, string> = {
     archived: 'Archivée',
 };
 
+export type SectionWidth = 'full' | 'bleed';
+export type SectionPadding = 'none' | 'small' | 'large';
+
 export type Block =
     | { id: string; type: 'heading'; level: 2 | 3; text: string }
-    // Texte en HTML (format "html") ; sans format, texte brut d'avant la v0.9
+    // HTML when format is "html"; otherwise pre-0.9 plain text
     | { id: string; type: 'paragraph'; text: string; format?: 'html' }
     | { id: string; type: 'image'; media: number | null; caption: string; width?: number; align?: 'left' | 'center' | 'right' }
-    // Descriptions des images, par identifiant de média
-    // Grille par défaut ; en carrousel, défilement automatique toutes les `interval` secondes
+    // Captions by media id
     | { id: string; type: 'gallery'; media: number[]; captions?: Record<string, string>; layout?: 'carousel'; autoplay?: boolean; interval?: number }
     | { id: string; type: 'button'; label: string; url: string }
     | { id: string; type: 'contact_form' }
     | { id: string; type: 'video'; url: string; caption: string }
     | { id: string; type: 'file'; document: number | null; label: string }
     | { id: string; type: 'columns'; columns: Block[][] }
+    // Missing settings mean page width, no background, automatic text color, medium spacing
+    | {
+        id: string;
+        type: 'section';
+        blocks: Block[];
+        width?: SectionWidth;
+        background?: string;
+        background_media?: number;
+        overlay?: number;
+        text?: 'light' | 'dark';
+        padding?: SectionPadding;
+    }
     | ModuleBlock;
 
-// Bloc fourni par un module : type "<module>.<bloc>", données propres au module
+// Module block: "<module>.<block>" type, module-specific data
 export type ModuleBlock = { id: string; type: `${string}.${string}`; data: Record<string, unknown> };
 
 export type BlockType = Block['type'];
@@ -50,7 +70,6 @@ export type PageDetail = PageSummary & {
     seo_title: string;
     seo_description: string;
     noindex: boolean;
-    // Code ajouté à la page publiée (administrateurs)
     custom_css: string;
     custom_js: string;
     created_at: string;
@@ -78,7 +97,6 @@ export default class PageRepository
         });
     }
 
-    // Copie la page en brouillon dans une autre langue, liée à la page d'origine
     public async translatePage(id: number, language: string): Promise<PageDetail> {
         return apiFetch(`/api/gestionara/pages/${id}/translate/`, {
             method: 'POST',

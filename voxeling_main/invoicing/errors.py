@@ -1,9 +1,14 @@
+"""
+-> Gestionara - errors.py
+-> Invoicing errors
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 class InvoicingError(Exception):
-    # Message affiché tel quel dans Gestionara : en français, sans jargon
+    # Shown as is in Gestionara: in French, without jargon
     pass
 
 class PlatformError(InvoicingError):
-    # Erreur renvoyée par une plateforme agréée
     def __init__(self, message, status=None):
         super().__init__(message)
         self.status = status

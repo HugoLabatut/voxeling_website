@@ -1,3 +1,9 @@
+"""
+-> Gestionara - serializers.py
+-> Example module: API serializers
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from rest_framework import serializers
 
 from voxeling_main.blocks import is_safe_url

@@ -1,9 +1,9 @@
-{# Un bloc de page ; inclus aussi pour chaque bloc d'une colonne #}
+{# One page block; also included for each block of a column or section #}
 {% load i18n %}
 {% if block.type == "heading" %}
     {% if block.level == 3 %}<h3>{{ block.text }}</h3>{% else %}<h2>{{ block.text }}</h2>{% endif %}
 {% elif block.type == "paragraph" %}
-    {# Texte enrichi : HTML réduit à une liste fermée de balises (voxeling_main/rich_text.py) #}
+    {# HTML reduced to an allowlist of tags (voxeling_main/rich_text.py) #}
     {% if block.format == "html" %}<div class="cms-text">{{ block.html|safe }}</div>{% else %}<p>{{ block.text|linebreaksbr }}</p>{% endif %}
 {% elif block.type == "image" %}
     <figure class="cms-figure{% if block.width %} cms-figure-sized{% endif %}{% if block.align %} cms-figure-{{ block.align }}{% endif %}"{% if block.width %} style="--cms-image-width: {{ block.width }}%"{% endif %}>
@@ -11,7 +11,7 @@
         {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
     </figure>
 {% elif block.type == "gallery" and block.layout == "carousel" %}
-    {# Carrousel Bootstrap ; défilement automatique coupé si le visiteur réduit les animations (cms.js) #}
+    {# Autoplay is turned off for reduced motion (cms.js) #}
     <div id="{{ block.dom_id }}" class="carousel slide cms-carousel" {% if block.autoplay %}data-bs-ride="carousel" data-bs-interval="{{ block.interval_ms }}"{% else %}data-bs-interval="false"{% endif %} data-bs-pause="hover" role="region" aria-roledescription="{% translate 'carrousel' %}" aria-label="{% translate 'Galerie d’images' %}">
         {% if block.items|length > 1 %}
             <div class="carousel-indicators">
@@ -55,7 +55,7 @@
 {% elif block.type == "video" %}
     <figure class="cms-video">
         <div class="cms-video-frame">
-            {# Sans JavaScript, le lien ouvre la vidéo sur la plateforme #}
+            {# Without JavaScript, the link opens the video on the platform #}
             <a class="cms-video-consent" href="{{ block.watch_url }}" data-embed-url="{{ block.embed_url }}" data-title="{% if block.caption %}{{ block.caption }}{% else %}{% translate 'Vidéo' %}{% endif %}" target="_blank" rel="noopener">
                 <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
                 <strong>{% if block.caption %}{% blocktranslate with caption=block.caption %}Lire la vidéo « {{ caption }} »{% endblocktranslate %}{% else %}{% translate "Lire la vidéo" %}{% endif %}</strong>
@@ -73,10 +73,21 @@
         </span>
     </a>
 {% elif block.module_template %}
-    {# Bloc d'un module : son propre gabarit, qui reçoit block.data #}
     <div class="cms-module-block cms-module-{{ block.module }}">
         {% include block.module_template %}
     </div>
+{% elif block.type == "section" %}
+    {# Validated colors (#RRGGBB); overlay and text color computed in blocks.py #}
+    <section class="cms-section cms-section-{{ block.width }} cms-section-padding-{{ block.padding }}{% if block.background or block.background_image %} cms-section-filled{% endif %}{% if block.background_image %} cms-section-image{% endif %}"
+             style="{% if block.background %}--cms-section-background: {{ block.background }};{% endif %}{% if block.text_color %}--cms-section-text: {{ block.text_color }};{% endif %}{% if block.background_image %}--cms-section-image: url('{{ block.background_image.file.url }}'); --cms-section-overlay: {{ block.overlay_ratio }};{% endif %}">
+        <div class="cms-section-inner{% if block.width == 'full' %} container{% endif %}">
+            {% for block in block.blocks %}
+                <div class="cms-block">
+                    {% include "voxeling_main/cms_block.html" %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
 {% elif block.type == "columns" %}
     <div class="cms-columns" style="--cms-columns: {{ block.count }}">
         {% for column in block.columns %}

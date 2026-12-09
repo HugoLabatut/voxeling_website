@@ -1,0 +1,50 @@
+{% load static assets %}
+{% comment %}
+Gestionara login and set-password pages, separate from the public site.
+Style: static/gestionara/auth.css. Structure: the blocks below, overridden by login.html and set_password.html.
+Per installation, without touching the code: GESTIONARA_THEME_DIR (see docs/installation.md).
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% block title %}Gestionara{% endblock %} - {{ site_style.site_name }}</title>
+        {% with favicon=site_style.favicon_url %}{% if favicon %}<link rel="icon" href="{{ favicon }}">{% endif %}{% endwith %}
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="{{ site_style.font_url }}" rel="stylesheet">
+        <style>{{ site_style.css|safe }}</style>
+        <link rel="stylesheet" href="{% versioned_static 'gestionara/auth.css' %}">
+        {% block extra_head %}{% endblock %}
+    </head>
+    <body class="auth-body {% block body_class %}{% endblock %}">
+        <main class="auth-page">
+            <div class="auth-card">
+                {% block brand %}
+                    <a class="auth-brand" href="{% url 'index' %}">
+                        {% if site_style.logo %}
+                            <img class="auth-logo" src="{{ site_style.logo.file.url }}" alt="{{ site_style.site_name }}">
+                        {% else %}
+                            <span class="auth-site-name">{{ site_style.site_name }}</span>
+                        {% endif %}
+                    </a>
+                {% endblock %}
+
+                {% block content %}{% endblock %}
+            </div>
+
+            {% block footer %}
+                <footer class="auth-footer">
+                    <a href="{% url 'index' %}">← Retour au site</a>
+                    <span>Gestionara</span>
+                    <hr>
+                    <span>© Voxeling</span>
+                </footer>
+            {% endblock %}
+        </main>
+        {% block extra_scripts %}{% endblock %}
+    </body>
+</html>

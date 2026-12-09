@@ -1,7 +1,13 @@
+"""
+-> Gestionara - base.py
+-> Contract of an approved invoicing platform
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from ...models import PlatformConnection
 
 class Connector:
-    # Contrat d'une plateforme agréée : une sous-classe par plateforme (voir docs/facturation.md)
+    # One subclass per platform (see docs/facturation.md)
     name = ""
     label = ""
 
@@ -13,14 +19,13 @@ class Connector:
         return self.connection is not None
 
     def is_configured(self):
-        # Identifiants de l'application Voxeling présents dans la configuration du serveur
         raise NotImplementedError
 
     def authorize_url(self, state, redirect_uri):
         raise NotImplementedError
 
     def connect(self, code, redirect_uri, user):
-        # Échange le code d'autorisation contre des jetons et enregistre la connexion
+        # Exchanges the authorization code for tokens and saves the connection
         raise NotImplementedError
 
     def disconnect(self):
@@ -29,11 +34,10 @@ class Connector:
             self.connection = None
 
     def issue(self, invoice, invoicing_settings):
-        # Crée la facture (ou l'avoir) sur la plateforme, puis la transmet si le destinataire est joignable
+        # Creates the invoice or credit note, then sends it if the recipient is reachable
         raise NotImplementedError
 
     def refresh(self, invoice):
-        # Met à jour statut, numéro, document et cycle de vie
         raise NotImplementedError
 
     def mark_paid(self, invoice, paid_at):
@@ -43,9 +47,9 @@ class Connector:
         raise NotImplementedError
 
     def received_invoices(self):
-        # Factures reçues des fournisseurs : liste de dictionnaires (voir ReceivedInvoice)
+        # List of dicts (see ReceivedInvoice)
         raise NotImplementedError
 
     def document_url(self, attachment_id):
-        # Adresse temporaire du document (PDF Factur-X)
+        # Temporary URL of the Factur-X PDF
         raise NotImplementedError

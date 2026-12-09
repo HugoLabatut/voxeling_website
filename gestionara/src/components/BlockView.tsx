@@ -1,8 +1,14 @@
+/**
+-> Gestionara - BlockView.tsx
+-> In-place editable rendering of each block type
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, FileText, ImagePlus, PlayCircle, Puzzle, Trash } from 'lucide-react';
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { Block, BlockType, ModuleBlock } from '../core/repositories/PageRepository';
 import type { MediaItem } from '../core/repositories/MediaRepository';
-import { COLUMN_BLOCK_TYPES, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, blockLabel, formatFileSize, newBlock, plainTextToHtml, videoProvider } from '../core/blocks';
+import { CAROUSEL_DEFAULT_INTERVAL, COLUMN_BLOCK_TYPES, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, SECTION_BLOCK_TYPES, blockLabel, formatFileSize, newBlock, plainTextToHtml, readableTextOn, videoProvider } from '../core/blocks';
 import { useEditor } from '../core/editorContext';
 import { moduleBlock } from '../core/modules';
 import { useModules } from '../core/modulesContext';
@@ -25,7 +31,7 @@ type ResizableImageProps = {
     onResize: (width: number) => void;
 }
 
-// Image redimensionnable : la poignée en bas à droite règle sa largeur, par pas de 5 %
+// Resizable image: the bottom-right handle sets its width in 5% steps
 function ResizableImage({ item, width, onResize }: ResizableImageProps) {
     const figureRef = useRef<HTMLDivElement>(null);
     const [resizing, setResizing] = useState(false);
@@ -33,7 +39,7 @@ function ResizableImage({ item, width, onResize }: ResizableImageProps) {
 
     function handlePointerDown(event: PointerEvent<HTMLSpanElement>) {
         const frame = figureRef.current;
-        // La largeur en % se rapporte au contenu du bloc qui contient l'image, sans ses marges intérieures
+        // The width % is relative to the parent block's content box
         const container = frame?.parentElement?.parentElement;
         if (!frame || !container) {
             return;
@@ -82,7 +88,7 @@ type CarouselViewProps = {
     onChange: (block: Block) => void;
 }
 
-// Galerie en carrousel : une image à la fois, avec sa description ; le défilement automatique n'a lieu que sur le site
+// Carousel preview: one image at a time; autoplay only happens on the site
 function CarouselView({ block, images, onChange }: CarouselViewProps) {
     const [index, setIndex] = useState(0);
     const current = Math.min(index, images.length - 1);
@@ -124,7 +130,7 @@ function CarouselView({ block, images, onChange }: CarouselViewProps) {
                 value={block.captions?.[item.id] ?? ''}
                 onChange={(event) => onChange({ ...block, captions: { ...block.captions, [item.id]: event.target.value } })}
             />
-            {block.autoplay && <small className="site-carousel-hint">Sur le site, les images défilent toutes les {block.interval} s.</small>}
+            {block.autoplay && <small className="site-carousel-hint">Sur le site, les images défilent toutes les {block.interval ?? CAROUSEL_DEFAULT_INTERVAL} s.</small>}
         </div>
     );
 }
@@ -134,7 +140,6 @@ type ModuleBlockViewProps = {
     onChange: (block: Block) => void;
 }
 
-// Bloc d'un module : son aperçu vient du module, s'il est activé
 function ModuleBlockView({ block, onChange }: ModuleBlockViewProps) {
     const { active } = useModules();
     const found = moduleBlock(block.type);
@@ -153,51 +158,96 @@ function ModuleBlockView({ block, onChange }: ModuleBlockViewProps) {
     return <View data={block.data} onChange={(data) => onChange({ ...block, data })} />;
 }
 
-// Colonnes : chaque colonne a ses blocs, qu'on ajoute, déplace et supprime sur place
-function ColumnsView({ block, onChange }: ColumnsViewProps) {
+type ChildListProps = {
+    blocks: Block[];
+    types: BlockType[];
+    addLabel: string;
+    parentId: string;
+    onChange: (blocks: Block[]) => void;
+    // Container-specific buttons (columns: move to the next column)
+    extraActions?: (child: Block, index: number) => ReactNode;
+}
+
+function ChildList({ blocks, types, addLabel, parentId, onChange, extraActions }: ChildListProps) {
     const { selectedId, select } = useEditor();
-    const { active } = useModules();
-    // Blocs des modules activés autorisés dans une colonne
-    const moduleTypes = active.flatMap(({ front }) =>
-        (front.blocks ?? []).filter((definition) => definition.inColumns).map((definition) => `${front.name}.${definition.name}` as BlockType)
-    );
 
-    function setColumns(columns: Block[][]) {
-        onChange({ ...block, columns });
+    function update(updated: Block) {
+        onChange(blocks.map((child) => child.id === updated.id ? updated : child));
     }
 
-    function updateChild(columnIndex: number, updated: Block) {
-        setColumns(block.columns.map((column, index) =>
-            index === columnIndex ? column.map((child) => child.id === updated.id ? updated : child) : column
-        ));
-    }
-
-    function addChild(columnIndex: number, type: BlockType) {
+    function add(type: BlockType) {
         const child = newBlock(type);
-        setColumns(block.columns.map((column, index) => index === columnIndex ? [...column, child] : column));
+        onChange([...blocks, child]);
         select(child.id);
     }
 
-    function removeChild(columnIndex: number, childId: string) {
-        setColumns(block.columns.map((column, index) =>
-            index === columnIndex ? column.filter((child) => child.id !== childId) : column
-        ));
-        select(block.id);
+    function remove(childId: string) {
+        onChange(blocks.filter((child) => child.id !== childId));
+        select(parentId);
     }
 
-    function moveChild(columnIndex: number, childIndex: number, offset: number) {
-        const columns = block.columns.map((column) => [...column]);
-        const [child] = columns[columnIndex].splice(childIndex, 1);
-        columns[columnIndex].splice(childIndex + offset, 0, child);
-        setColumns(columns);
+    function move(index: number, offset: number) {
+        const moved = [...blocks];
+        const [child] = moved.splice(index, 1);
+        moved.splice(index + offset, 0, child);
+        onChange(moved);
     }
 
-    // Passe un bloc dans la colonne voisine, à la fin
+    return (
+        <>
+            {blocks.map((child, index) => (
+                <div
+                    key={child.id}
+                    className={`column-child${selectedId === child.id ? ' selected' : ''}`}
+                    // The innermost block keeps the selection (columns inside a section)
+                    onFocus={(event) => { event.stopPropagation(); select(child.id); }}
+                    onClick={(event) => { event.stopPropagation(); select(child.id); }}
+                >
+                    <BlockView block={child} onChange={update} />
+                    {selectedId === child.id && (
+                        <div className="canvas-block-toolbar">
+                            <span className="canvas-block-type">{blockLabel(child.type)}</span>
+                            <BlockOptions block={child} onChange={update} />
+                            <span className="toolbar-spacer" />
+                            <button type="button" className="btn-prim" aria-label="Monter le bloc" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
+                            <button type="button" className="btn-prim" aria-label="Descendre le bloc" disabled={index === blocks.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
+                            {extraActions?.(child, index)}
+                            <button type="button" className="btn-dan" aria-label="Supprimer le bloc" onClick={() => remove(child.id)}><Trash size={16} aria-hidden="true" /></button>
+                        </div>
+                    )}
+                </div>
+            ))}
+            <select className="column-add" aria-label={addLabel} value="" onChange={(event) => add(event.target.value as BlockType)}>
+                <option value="">+ Ajouter un bloc</option>
+                {types.map((type) => <option key={type} value={type}>{blockLabel(type)}</option>)}
+            </select>
+        </>
+    );
+}
+
+// Enabled module blocks; in a column, only those allowed there
+function useModuleBlockTypes(inColumns: boolean): BlockType[] {
+    const { active } = useModules();
+    return active.flatMap(({ front }) =>
+        (front.blocks ?? [])
+            .filter((definition) => !inColumns || definition.inColumns)
+            .map((definition) => `${front.name}.${definition.name}` as BlockType)
+    );
+}
+
+function ColumnsView({ block, onChange }: ColumnsViewProps) {
+    const { select } = useEditor();
+    const moduleTypes = useModuleBlockTypes(true);
+
+    function setColumn(columnIndex: number, blocks: Block[]) {
+        onChange({ ...block, columns: block.columns.map((column, index) => index === columnIndex ? blocks : column) });
+    }
+
     function moveToColumn(columnIndex: number, childIndex: number, offset: number) {
         const columns = block.columns.map((column) => [...column]);
         const [child] = columns[columnIndex].splice(childIndex, 1);
         columns[columnIndex + offset].push(child);
-        setColumns(columns);
+        onChange({ ...block, columns });
         select(child.id);
     }
 
@@ -205,44 +255,70 @@ function ColumnsView({ block, onChange }: ColumnsViewProps) {
         <div className="site-columns" style={{ '--site-columns': block.columns.length } as CSSProperties}>
             {block.columns.map((column, columnIndex) => (
                 <div key={columnIndex} className="site-column" aria-label={`Colonne ${columnIndex + 1}`} role="group">
-                    {column.map((child, childIndex) => (
-                        <div
-                            key={child.id}
-                            className={`column-child${selectedId === child.id ? ' selected' : ''}`}
-                            onFocus={() => select(child.id)}
-                            onClick={(event) => { event.stopPropagation(); select(child.id); }}
-                        >
-                            <BlockView block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
-                            {selectedId === child.id && (
-                                <div className="canvas-block-toolbar">
-                                    <span className="canvas-block-type">{blockLabel(child.type)}</span>
-                                    <BlockOptions block={child} onChange={(updated) => updateChild(columnIndex, updated)} />
-                                    <span className="toolbar-spacer" />
-                                    <button type="button" className="btn-prim" aria-label="Monter le bloc" disabled={childIndex === 0} onClick={() => moveChild(columnIndex, childIndex, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
-                                    <button type="button" className="btn-prim" aria-label="Descendre le bloc" disabled={childIndex === column.length - 1} onClick={() => moveChild(columnIndex, childIndex, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
-                                    <button type="button" className="btn-prim" aria-label="Passer dans la colonne de gauche" disabled={columnIndex === 0} onClick={() => moveToColumn(columnIndex, childIndex, -1)}><ArrowLeft size={16} aria-hidden="true" /></button>
-                                    <button type="button" className="btn-prim" aria-label="Passer dans la colonne de droite" disabled={columnIndex === block.columns.length - 1} onClick={() => moveToColumn(columnIndex, childIndex, 1)}><ArrowRight size={16} aria-hidden="true" /></button>
-                                    <button type="button" className="btn-dan" aria-label="Supprimer le bloc" onClick={() => removeChild(columnIndex, child.id)}><Trash size={16} aria-hidden="true" /></button>
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                    <select
-                        className="column-add"
-                        aria-label={`Ajouter un bloc dans la colonne ${columnIndex + 1}`}
-                        value=""
-                        onChange={(event) => addChild(columnIndex, event.target.value as BlockType)}
-                    >
-                        <option value="">+ Ajouter un bloc</option>
-                        {[...COLUMN_BLOCK_TYPES, ...moduleTypes].map((type) => <option key={type} value={type}>{blockLabel(type)}</option>)}
-                    </select>
+                    <ChildList
+                        blocks={column}
+                        types={[...COLUMN_BLOCK_TYPES, ...moduleTypes]}
+                        addLabel={`Ajouter un bloc dans la colonne ${columnIndex + 1}`}
+                        parentId={block.id}
+                        onChange={(blocks) => setColumn(columnIndex, blocks)}
+                        extraActions={(_, childIndex) => (
+                            <>
+                                <button type="button" className="btn-prim" aria-label="Passer dans la colonne de gauche" disabled={columnIndex === 0} onClick={() => moveToColumn(columnIndex, childIndex, -1)}><ArrowLeft size={16} aria-hidden="true" /></button>
+                                <button type="button" className="btn-prim" aria-label="Passer dans la colonne de droite" disabled={columnIndex === block.columns.length - 1} onClick={() => moveToColumn(columnIndex, childIndex, 1)}><ArrowRight size={16} aria-hidden="true" /></button>
+                            </>
+                        )}
+                    />
                 </div>
             ))}
         </div>
     );
 }
 
-// Un bloc tel qu'il apparaît sur le site, mais modifiable sur place
+type SectionViewProps = {
+    block: Extract<Block, { type: 'section' }>;
+    onChange: (block: Block) => void;
+}
+
+function SectionView({ block, onChange }: SectionViewProps) {
+    const { media } = useEditor();
+    const moduleTypes = useModuleBlockTypes(false);
+    const image = block.background_media !== undefined ? media.find((item) => item.id === block.background_media) : undefined;
+    const overlay = block.overlay ?? 0;
+    // Same rule as section_text_color on the server
+    const textColor = block.text === 'light' ? '#ffffff'
+        : block.text === 'dark' ? '#000000'
+        : block.background ? readableTextOn(block.background)
+        : image && overlay >= 30 ? '#ffffff'
+        : undefined;
+    const filled = Boolean(block.background || image);
+
+    const style = {
+        ...(block.background ? { '--site-section-background': block.background } : {}),
+        ...(textColor ? { '--site-text': textColor } : {}),
+        ...(image ? { '--site-section-image': `url("${image.url}")`, '--site-section-overlay': overlay / 100 } : {}),
+    } as CSSProperties;
+
+    return (
+        <div
+            className={`site-section site-section-${block.width ?? 'boxed'} site-section-padding-${block.padding ?? 'medium'}${filled ? ' site-section-filled' : ''}${image ? ' site-section-image' : ''}`}
+            style={style}
+            role="group"
+            aria-label="Contenu de la section"
+        >
+            {block.width && <span className="site-section-badge">{block.width === 'bleed' ? 'Bord à bord' : 'Pleine largeur'}</span>}
+            <div className="site-section-inner">
+                <ChildList
+                    blocks={block.blocks}
+                    types={[...SECTION_BLOCK_TYPES, ...moduleTypes]}
+                    addLabel="Ajouter un bloc dans la section"
+                    parentId={block.id}
+                    onChange={(blocks) => onChange({ ...block, blocks })}
+                />
+            </div>
+        </div>
+    );
+}
+
 export default function BlockView({ block, onChange }: BlockViewProps) {
     const { media, documents, pickMedia, pickDocument } = useEditor();
 
@@ -264,7 +340,7 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
             );
 
         case 'paragraph':
-            // Un texte brut d'avant la v0.9 passe en HTML à sa première modification
+            // Pre-0.9 plain text turns into HTML on first edit
             return (
                 <RichTextEditor
                     html={block.format === 'html' ? block.text : plainTextToHtml(block.text)}
@@ -402,6 +478,9 @@ export default function BlockView({ block, onChange }: BlockViewProps) {
 
         case 'columns':
             return <ColumnsView block={block} onChange={onChange} />;
+
+        case 'section':
+            return <SectionView block={block} onChange={onChange} />;
 
         case 'contact_form':
             return (

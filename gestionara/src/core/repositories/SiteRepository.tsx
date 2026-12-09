@@ -1,3 +1,9 @@
+/**
+-> Gestionara - SiteRepository.tsx
+-> Site settings, style, identity and menus API
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { apiFetch } from '../api';
 
 export type MenuLocation = 'header' | 'footer';
@@ -80,7 +86,7 @@ export type SiteIdentity = {
     description: string;
     home_page: number | null;
     home_page_title: string | null;
-    // Mentions légales obligatoires encore vides
+    // Mandatory legal fields still empty
     missing_legal_fields: string[];
 }
 

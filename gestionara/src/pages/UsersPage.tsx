@@ -1,3 +1,9 @@
+/**
+-> Gestionara - UsersPage.tsx
+-> Users management
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import UsersList from "../components/UsersList";
 
 export default function UsersPage() {

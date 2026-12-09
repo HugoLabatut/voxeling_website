@@ -1,3 +1,9 @@
+/**
+-> Gestionara - AdminDeleteUserWdw.tsx
+-> Dialog to delete a user (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import UserRepository from "../core/repositories/UserRepository";
 import { useState } from 'react';
 

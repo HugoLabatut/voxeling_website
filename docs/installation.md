@@ -89,6 +89,12 @@ Le DNS du domaine doit déjà pointer vers le serveur pour que `certbot` obtienn
 2. **Gestionara** : se connecter sur `https://gite-des-pins.fr/gestionara/`, remplir « Identité du site » (mentions légales, description, page d'accueil) et « Style du site » (logo, icône, couleurs).
 3. **Vérification** : `sudo -u gite-des-pins venv/bin/python manage.py gestionara doctor --smtp`. Aucune ligne ne doit commencer par ✗.
 
+### Limites de débit et administration Django
+
+La configuration nginx générée limite chaque adresse IP à 20 requêtes par minute sur les pages de connexion et de contact. Gestionara bloque en plus une connexion après 5 échecs (par adresse IP et nom d'utilisateur) ou 20 échecs (par adresse IP), sur toutes les pages de connexion.
+
+L'administration Django (`/admin/`) sert à gérer les groupes et permissions. Pour la réserver à vos adresses IP, décommentez le bloc `location /admin/` de la configuration nginx du site et indiquez-les, puis `sudo nginx -t && sudo systemctl reload nginx`.
+
 ## 4. Mettre à jour
 
 Lisez d'abord `CHANGELOG.md` : la section « À faire avant la mise à jour » d'une version liste les réglages à ajouter au `.env`.
@@ -129,7 +135,35 @@ sudo tar -czf /sauvegardes/gite-des-pins/media-$(date +%F).tar.gz -C /var/www/gi
 
 Le `.env` se sauvegarde **à part**, par exemple dans un gestionnaire de mots de passe : une archive qui contient à la fois la base et la clé de chiffrement annule l'intérêt du chiffrement. Sans le `.env`, une base restaurée fonctionne, mais Qonto doit être reconnecté.
 
-## 7. Passer un site existant en 0.9
+## 7. Personnaliser la page de connexion
+
+La connexion à Gestionara (`/gestionara/login/`) et le choix du mot de passe ont leur propre mise en page, indépendante du site public. Par défaut, elles reprennent le logo, le nom, les couleurs et les polices de « Style du site ».
+
+| Fichier | Rôle |
+| --- | --- |
+| `voxeling_main/templates/gestionara/auth_base.html` | Mise en page commune : blocs `brand`, `content`, `footer`, `extra_head`, `extra_scripts` |
+| `voxeling_main/templates/gestionara/login.html` | Formulaire de connexion : blocs `heading` et `intro` |
+| `voxeling_main/templates/gestionara/set_password.html` | Choix du mot de passe, depuis le lien reçu par e-mail |
+| `voxeling_main/static/gestionara/auth.css` | Style ; les variables `--auth-*` en tête du fichier suffisent pour un premier design |
+
+Pour changer le design de **toutes** les installations, modifiez ces fichiers dans le dépôt.
+
+Pour changer le design d'**une seule** installation, sans toucher au code : créez un dossier de thème et indiquez-le dans le `.env`.
+
+```text
+/srv/gite-des-pins/theme/
+    templates/gestionara/login.html     (facultatif)
+    static/gestionara/auth.css          (facultatif)
+    static/gestionara/fond.jpg          (vos images)
+```
+
+```bash
+GESTIONARA_THEME_DIR=/srv/gite-des-pins/theme
+```
+
+Un fichier du thème remplace celui du projet qui a le même chemin ; les autres restent ceux du projet. Un `login.html` de thème peut ne changer qu'un bloc : `{% extends "gestionara/auth_base.html" %}` puis le bloc voulu. Le formulaire garde les champs `username`, `password` et `next`, et `{% csrf_token %}`. Après une modification du dossier `static/`, lancez `collectstatic` (fait par `deploy/update.sh`). `gestionara doctor` vérifie que le dossier existe.
+
+## 8. Passer un site existant en 0.9
 
 Pour le site Voxeling, installé avant la 0.9 :
 

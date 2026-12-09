@@ -1,9 +1,14 @@
+/**
+-> Gestionara - I18nProvider.tsx
+-> Back office language provider
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import UserRepository from '../core/repositories/UserRepository';
 import { I18nContext, LANGUAGE_KEY, isInterfaceLanguage, makeI18n, type InterfaceLanguage } from '../core/i18n';
 
-// Langue de l'interface : celle choisie dans les paramètres de l'utilisateur.
-// Gardée aussi sur ce navigateur, pour afficher la bonne langue dès le chargement.
+// The user's preferred language, also kept in this browser so it shows right on load
 export default function I18nProvider({ children }: { children: ReactNode }) {
     const [language, setLanguageState] = useState<InterfaceLanguage>(() => {
         const saved = localStorage.getItem(LANGUAGE_KEY);

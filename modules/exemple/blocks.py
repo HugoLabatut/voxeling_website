@@ -1,3 +1,9 @@
+"""
+-> Gestionara - blocks.py
+-> Example module: announcements block
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from voxeling_main.modules import BlockError, ModuleBlock
 from .models import Annonce
 
@@ -5,7 +11,7 @@ STYLES = ("info", "alerte")
 
 
 def clean_annonces(data):
-    # Données envoyées par l'éditeur : on ne garde que ce qu'on connaît
+    # Keep only the fields we know
     style = data.get("style", "info")
     if style not in STYLES:
         raise BlockError("Le style d'une annonce est « info » ou « alerte ».")
@@ -16,7 +22,7 @@ def clean_annonces(data):
 
 
 def display_annonces(data):
-    # Lu à chaque affichage de la page : les annonces passées disparaissent d'elles-mêmes
+    # Evaluated on every page view: past announcements disappear on their own
     annonces = list(Annonce.en_cours()[:data["nombre"]])
     if not annonces:
         return None

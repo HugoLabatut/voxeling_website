@@ -1,8 +1,14 @@
+"""
+-> Gestionara - workflow.py
+-> Page validation workflow
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.utils import timezone
 
 from .models import Page, SiteSettings
 
-# Groupes du circuit de validation (actif seulement si activé dans les paramètres)
+# Validation workflow groups (only when enabled in the settings)
 REVIEWER_GROUP = "Reviewer"
 PUBLISHER_GROUP = "Publisher"
 
@@ -29,11 +35,11 @@ def can_review(user, site_settings=None):
     )
 
 def can_edit(user, page):
-    # Avec le circuit de validation, une page en ligne ne se modifie pas sans publieur
+    # With the workflow on, a live page can't be edited without a publisher
     return page.status not in LIVE_STATUSES or can_publish(user)
 
 def transition_error(page, target, user, published_at=None):
-    """Renvoie un message d'erreur, ou None si le changement de statut est permis."""
+    """Returns an error message, or None if the status change is allowed."""
     site_settings = SiteSettings.load()
 
     if target not in Status.values:

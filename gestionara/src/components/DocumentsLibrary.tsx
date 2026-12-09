@@ -1,9 +1,14 @@
+/**
+-> Gestionara - DocumentsLibrary.tsx
+-> PDF documents of the media library
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { FileText, Save, Trash, Upload } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import DocumentRepository, { type DocumentItem } from '../core/repositories/DocumentRepository';
 import { formatFileSize } from '../core/blocks';
 
-// Documents PDF de la médiathèque : tarifs, menus, conditions de réservation...
 export default function DocumentsLibrary() {
     const [documents, setDocuments] = useState<DocumentItem[]>([]);
     const [error, setError] = useState('');

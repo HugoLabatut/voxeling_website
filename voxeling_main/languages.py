@@ -1,3 +1,9 @@
+"""
+-> Gestionara - languages.py
+-> Site languages and language switch links
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.conf import settings
 from django.http import Http404
 from django.urls import reverse, translate_url
@@ -8,7 +14,7 @@ from .models import SiteSettings
 LANGUAGE_NAMES = dict(settings.LANGUAGES)
 
 class LanguageMiddleware:
-    # Une langue fermée dans Gestionara n'a aucune adresse sur le site
+    # A closed language has no URL on the site
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -23,7 +29,7 @@ class LanguageMiddleware:
         return self.get_response(request)
 
 def language_links(request):
-    # Une page du CMS donne ses traductions ; une page fixe existe dans toutes les langues
+    # A CMS page lists its translations; a fixed page exists in every language
     translations = getattr(request, "page_translations", None)
     links = []
 

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - SiteIdentityPage.tsx
+-> Site identity: legal notice, privacy, description and home page (admins)
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import './SiteIdentityPage.css';
 import { ExternalLink, Save } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
@@ -28,14 +34,13 @@ const HOST_FIELDS: { field: TextField; label: string; maxLength: number; type?: 
     { field: 'host_url', label: "Site de l'hébergeur", maxLength: 200, type: 'url', placeholder: 'https://...' },
 ];
 
-// Champs calculés par le serveur : ils ne sont pas renvoyés à l'enregistrement
+// Server-computed fields are not sent back on save
 const READ_ONLY_FIELDS = ['home_page_title', 'missing_legal_fields'];
 
 function toUpdate(identity: SiteIdentity): SiteIdentityUpdate {
     return Object.fromEntries(Object.entries(identity).filter(([field]) => !READ_ONLY_FIELDS.includes(field))) as SiteIdentityUpdate;
 }
 
-// Qui édite le site : mentions légales, confidentialité, description et page d'accueil (administrateurs)
 export default function SiteIdentityPage() {
     const { t } = useTranslation();
     const [identity, setIdentity] = useState<SiteIdentity | null>(null);
@@ -85,7 +90,7 @@ export default function SiteIdentityPage() {
         }
     }
 
-    // L'accueil se choisit parmi les pages d'origine : leurs traductions suivent
+    // The home page is picked among original pages: translations follow
     const homeChoices = pages.filter((page) => page.translation_of === null);
 
     function textInput(field: TextField, label: string, maxLength: number, type = 'text', placeholder = '') {

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - App.css
+-> Back office global styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,200..900;1,200..900&display=swap');
 
 body {
@@ -9,7 +15,6 @@ body {
     min-height: 100vh;
 }
 
-/* Le contenu prend toute la largeur laissée par le menu */
 .app-layout > main {
     flex: 1;
     min-width: 0;
@@ -219,8 +224,6 @@ td a.btn-prim {
     padding: 0;
 }
 
-/* Éditeur de blocs */
-
 .block-card {
     margin: 0.75rem 0;
     padding: 0.75rem;
@@ -253,8 +256,6 @@ td a.btn-prim {
 .block-missing {
     color: rgb(147, 0, 0);
 }
-
-/* Médiathèque */
 
 .media-grid,
 .media-library {
@@ -307,8 +308,6 @@ td a.btn-prim {
     box-sizing: border-box;
 }
 
-/* Menus */
-
 .menu-editor {
     margin-bottom: 1rem;
 }
@@ -329,8 +328,6 @@ td a.btn-prim {
 .menu-order-input {
     width: 4rem;
 }
-
-/* Documents PDF */
 
 .document-list {
     display: flex;
@@ -392,14 +389,10 @@ td a.btn-prim {
     color: #646464;
 }
 
-/* Paramètres de l'utilisateur */
-
 .settings-page .gestionara-form {
     max-width: 40rem;
     margin-bottom: 1.5rem;
 }
-
-/* Modules */
 
 .module-card {
     margin-bottom: 1.5rem;
@@ -445,4 +438,11 @@ td a.btn-prim {
     border: 2px dashed currentColor;
     border-radius: var(--site-radius);
     opacity: 0.7;
+}
+
+select {
+    font-family: 'Source Sans 3', sans-serif;
+    border-radius: 15px;
+    border-color: black;
+    padding: 0.25rem;
 }

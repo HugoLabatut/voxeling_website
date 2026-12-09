@@ -1,3 +1,9 @@
+"""
+-> Gestionara - views.py
+-> Example module: API and public views
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.shortcuts import get_object_or_404, render
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -7,12 +13,10 @@ from voxeling_main.modules import module_permission
 from .models import Annonce
 from .serializers import AnnonceSerializer
 
-# API : /api/gestionara/modules/exemple/...
-
 @api_view(["GET"])
 @permission_classes([module_permission("exemple")])
 def resume(request):
-    # Pour la carte du tableau de bord : tout utilisateur de Gestionara peut la lire
+    # Dashboard card: readable by any Gestionara user
     return Response({"en_cours": Annonce.en_cours().count(), "total": Annonce.objects.count()})
 
 @api_view(["GET", "POST"])
@@ -36,8 +40,6 @@ def annonce_detail(request, annonce_id):
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data)
-
-# Site public : /exemple/ et /en/exemple/
 
 def liste_publique(request):
     return render(request, "exemple/annonces.html", {"annonces": Annonce.en_cours()})

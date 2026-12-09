@@ -1,11 +1,16 @@
-import { AlignCenter, AlignLeft, AlignRight, FileText, ImagePlus } from 'lucide-react';
-import type { Block } from '../core/repositories/PageRepository';
+/**
+-> Gestionara - BlockOptions.tsx
+-> Toolbar settings of the selected block
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+import { AlignCenter, AlignLeft, AlignRight, FileText, ImageMinus, ImagePlus, X } from 'lucide-react';
+import type { Block, SectionPadding, SectionWidth } from '../core/repositories/PageRepository';
 import { useEditor } from '../core/editorContext';
-import { CAROUSEL_DEFAULT_INTERVAL, CAROUSEL_MAX_INTERVAL, CAROUSEL_MIN_INTERVAL, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, isModuleBlock, type ImageAlign } from '../core/blocks';
+import { CAROUSEL_DEFAULT_INTERVAL, CAROUSEL_MAX_INTERVAL, CAROUSEL_MIN_INTERVAL, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH, SECTION_MAX_OVERLAY, isModuleBlock, type ImageAlign } from '../core/blocks';
 import { moduleBlock } from '../core/modules';
 import { RichTextToolbar } from './RichTextEditor';
 
-// Durées proposées, entre CAROUSEL_MIN_INTERVAL et CAROUSEL_MAX_INTERVAL
 const CAROUSEL_INTERVALS = Array.from({ length: CAROUSEL_MAX_INTERVAL - CAROUSEL_MIN_INTERVAL + 1 }, (_, offset) => CAROUSEL_MIN_INTERVAL + offset);
 
 const IMAGE_ALIGNS: { align: ImageAlign; label: string; icon: typeof AlignLeft }[] = [
@@ -19,7 +24,6 @@ type BlockOptionsProps = {
     onChange: (block: Block) => void;
 }
 
-// Réglages propres à chaque type de bloc, dans la barre d'outils du bloc sélectionné
 export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
     const { pickMedia, pickDocument } = useEditor();
 
@@ -31,7 +35,7 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
         while (columns.length < count) {
             columns.push([]);
         }
-        // Une colonne retirée ne perd rien : ses blocs passent dans la colonne d'avant
+        // A removed column keeps its blocks: they move to the previous column
         while (columns.length > count) {
             const removed = columns.pop() ?? [];
             columns[columns.length - 1].push(...removed);
@@ -39,7 +43,7 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
         onChange({ ...block, columns });
     }
 
-    // Une image pleine largeur n'a pas de place pour se décaler : l'ancrer la réduit de moitié
+    // A full-width image has no room to shift: anchoring halves it
     function anchorImage(align: ImageAlign) {
         if (block.type !== 'image') {
             return;
@@ -153,6 +157,64 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
                 </button>
             );
 
+        case 'section': {
+            const hasImage = block.background_media !== undefined;
+            return (
+                <>
+                    <select aria-label="Largeur de la section" value={block.width ?? 'boxed'} onChange={(event) => onChange({ ...block, width: event.target.value === 'boxed' ? undefined : event.target.value as SectionWidth })}>
+                        <option value="boxed">Largeur de la page</option>
+                        <option value="full">Fond pleine largeur, contenu centré</option>
+                        <option value="bleed">Pleine largeur, bord à bord</option>
+                    </select>
+                    <select aria-label="Espacement de la section" value={block.padding ?? 'medium'} onChange={(event) => onChange({ ...block, padding: event.target.value === 'medium' ? undefined : event.target.value as SectionPadding })}>
+                        <option value="none">Sans espacement</option>
+                        <option value="small">Espacement réduit</option>
+                        <option value="medium">Espacement moyen</option>
+                        <option value="large">Grand espacement</option>
+                    </select>
+                    <span className="toolbar-color">
+                        <label className="toolbar-check">
+                            Fond
+                            <input type="color" aria-label="Couleur de fond" value={block.background ?? '#1371ff'} onChange={(event) => onChange({ ...block, background: event.target.value })} />
+                        </label>
+                        {block.background && (
+                            <button type="button" className="rich-text-button" aria-label="Retirer la couleur de fond" title="Retirer la couleur de fond" onClick={() => onChange({ ...block, background: undefined })}>
+                                <X size={16} aria-hidden="true" />
+                            </button>
+                        )}
+                    </span>
+                    <button type="button" className="btn-prim" onClick={() => pickMedia(block)}>
+                        <ImagePlus size={16} aria-hidden="true" /> {hasImage ? "Changer l'image de fond" : 'Image de fond'}
+                    </button>
+                    {hasImage && (
+                        <>
+                            <button type="button" className="rich-text-button" aria-label="Retirer l'image de fond" title="Retirer l'image de fond" onClick={() => onChange({ ...block, background_media: undefined, overlay: undefined })}>
+                                <ImageMinus size={16} aria-hidden="true" />
+                            </button>
+                            <label className="toolbar-range">
+                                Voile
+                                <input
+                                    type="range"
+                                    min={0}
+                                    max={SECTION_MAX_OVERLAY}
+                                    step={10}
+                                    value={block.overlay ?? 0}
+                                    aria-valuetext={`${block.overlay ?? 0} %`}
+                                    onChange={(event) => onChange({ ...block, overlay: Number(event.target.value) || undefined })}
+                                />
+                                <output>{block.overlay ?? 0} %</output>
+                            </label>
+                        </>
+                    )}
+                    <select aria-label="Couleur du texte de la section" value={block.text ?? 'auto'} onChange={(event) => onChange({ ...block, text: event.target.value === 'auto' ? undefined : event.target.value as 'light' | 'dark' })}>
+                        <option value="auto">Texte automatique</option>
+                        <option value="light">Texte clair</option>
+                        <option value="dark">Texte foncé</option>
+                    </select>
+                </>
+            );
+        }
+
         case 'columns':
             return (
                 <select aria-label="Nombre de colonnes" value={block.columns.length} onChange={(event) => setColumnCount(Number(event.target.value))}>
@@ -162,7 +224,6 @@ export default function BlockOptions({ block, onChange }: BlockOptionsProps) {
             );
 
         default: {
-            // Bloc d'un module : ses réglages viennent du module
             if (!isModuleBlock(block)) {
                 return null;
             }

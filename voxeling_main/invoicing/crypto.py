@@ -1,9 +1,15 @@
+"""
+-> Gestionara - crypto.py
+-> Encryption of platform credentials
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 
 from .errors import InvoicingError
 
-# Chiffrement authentifié (Fernet : AES-128-CBC + HMAC-SHA256) des accès aux plateformes
+# Authenticated encryption (Fernet: AES-128-CBC + HMAC-SHA256)
 
 def generate_key():
     return Fernet.generate_key().decode()

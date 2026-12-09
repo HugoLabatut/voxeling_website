@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Prépare un nouveau site Gestionara : .env avec ses clés, et configurations systemd, nginx et cron.
-
-Sans dépendance (bibliothèque standard), à lancer depuis le dossier du projet :
-
-    python3 deploy/new_site.py --domain gite-des-pins.fr
-
-Voir docs/installation.md.
 """
+-> Gestionara - new_site.py
+-> Prepares a new site: .env with its keys, systemd, nginx and cron configs
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+# Standard library only, run from the project folder (see docs/installation.md):
+#     python3 deploy/new_site.py --domain gite-des-pins.fr
 
 import argparse
 import base64
@@ -29,11 +28,11 @@ def site_from_domain(domain):
     return re.sub(r"[^a-z0-9-]", "-", domain.split(".")[0])[:31].strip("-")
 
 def fernet_key():
-    # Même format que Fernet.generate_key() : 32 octets aléatoires en base64 URL
+    # Same format as Fernet.generate_key(): 32 random bytes, URL-safe base64
     return base64.urlsafe_b64encode(os.urandom(32)).decode()
 
 def stagger(site, period):
-    # Minute de départ propre au site, stable d'une génération à l'autre
+    # Per-site start minute, stable across runs
     offset = zlib.crc32(site.encode()) % period
     return f"{offset}-59/{period}"
 
@@ -53,7 +52,7 @@ def env_values(site, hosts, static_root, media_root):
     }
 
 def write_env(path, values):
-    # Copie de .env.example, avec les valeurs générées ; les autres restent à remplir
+    # Copy of .env.example with the generated values; the rest is left to fill in
     lines = []
     seen = set()
     for line in (PROJECT / ".env.example").read_text().splitlines():
@@ -66,7 +65,6 @@ def write_env(path, values):
     for name, value in values.items():
         if name not in seen:
             lines.append(f"{name}={value}")
-    # Lisible par l'utilisateur du site seulement
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "w") as env_file:
         env_file.write("\n".join(lines) + "\n")

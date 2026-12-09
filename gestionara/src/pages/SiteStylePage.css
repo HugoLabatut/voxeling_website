@@ -1,4 +1,8 @@
-/* Style du site : réglages à gauche, aperçu à droite */
+/**
+-> Gestionara - SiteStylePage.css
+-> Site style styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
 
 .style-layout {
     display: grid;
@@ -115,8 +119,6 @@
     height: 1.25rem;
     border: 2px solid #1371FF;
 }
-
-/* Aperçu : une mini page du site avec le style en cours */
 
 .style-preview {
     position: sticky;

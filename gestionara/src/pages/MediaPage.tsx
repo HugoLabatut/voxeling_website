@@ -1,3 +1,9 @@
+/**
+-> Gestionara - MediaPage.tsx
+-> Media library: images and PDF documents
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import { Save, Trash, Upload } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import MediaRepository, { type MediaItem } from '../core/repositories/MediaRepository';

@@ -1,3 +1,9 @@
+/**
+-> Gestionara - InvoicingCard.tsx
+-> Dashboard card: invoices to follow up
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import '../pages/Invoicing.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -5,7 +11,6 @@ import InvoicingRepository, { type InvoicingDashboard } from '../core/repositori
 import { formatMoney } from '../core/invoicing';
 import { useTranslation } from '../core/i18n';
 
-// Carte du tableau de bord : factures à suivre
 export default function InvoicingCard() {
     const { t, locale } = useTranslation();
     const [summary, setSummary] = useState<InvoicingDashboard | null>(null);

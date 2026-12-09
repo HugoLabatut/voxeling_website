@@ -1,3 +1,9 @@
+"""
+-> Gestionara - models.py
+-> Example module: announcement model
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 from django.db import models
 from django.utils import timezone
 
@@ -5,7 +11,7 @@ from django.utils import timezone
 class Annonce(models.Model):
     texte = models.CharField(max_length=200)
     lien = models.CharField(max_length=500, blank=True)
-    # Sans date de fin, l'annonce reste affichée jusqu'à ce qu'on la retire
+    # Without an end date, the announcement stays until removed
     fin = models.DateField(null=True, blank=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

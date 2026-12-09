@@ -1,10 +1,15 @@
+/**
+-> Gestionara - modules.ts
+-> Front ends of installed modules
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
 import type { GestionaraModule, ModuleBlockDefinition } from '../sdk';
 import type { InstalledModuleInfo } from './repositories/ModuleRepository';
 import type { ModulesState } from './modulesContext';
 import { registerTranslations } from './i18n';
 
-// Partie front des modules : modules/<nom>/front/index.tsx, compilée avec Gestionara.
-// Elle ne s'affiche que si le serveur dit le module installé et activé.
+// modules/<name>/front/index.tsx, compiled with Gestionara and shown only if the server reports the module enabled
 const loaded = import.meta.glob<{ default: GestionaraModule }>('../../../modules/*/front/index.tsx', { eager: true });
 
 export const MODULE_FRONTS: Record<string, GestionaraModule> = Object.fromEntries(
@@ -17,7 +22,6 @@ for (const module of Object.values(MODULE_FRONTS)) {
     }
 }
 
-// Bloc d'un module à partir de son type complet "<module>.<bloc>"
 export function moduleBlock(type: string): { module: string; block: ModuleBlockDefinition } | null {
     const [module, name] = type.split('.', 2);
     const block = MODULE_FRONTS[module]?.blocks?.find((candidate) => candidate.name === name);

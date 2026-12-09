@@ -1,7 +1,14 @@
+"""
+-> Gestionara - services.py
+-> Invoicing operations: issue, refresh, credit notes, sync
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import logging
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -14,8 +21,12 @@ logger = logging.getLogger(__name__)
 
 UNITS = ("unité", "heure", "jour", "nuit", "forfait")
 MAX_LINES = 200
-# Les statuts des factures émises sont suivis pendant un an
+# Issued invoice statuses are tracked for one year
 SYNC_DAYS = 365
+# One issue at a time per site (shared cache): a double click or two users
+# must not create two numbered invoices at the platform
+ISSUE_LOCK_KEY = "gestionara:invoicing:issuing"
+ISSUE_LOCK_SECONDS = 120
 
 def check_lines(lines, credit_note=False):
     if not lines:
@@ -32,8 +43,8 @@ def check_lines(lines, credit_note=False):
 
 @transaction.atomic
 def create_draft_invoice(customer, lines, source_module="", source_ref="", created_by=None, due_days=None):
-    # Pour les modules : crée une facture brouillon, qu'un utilisateur relit puis émet depuis Gestionara.
-    # lines : [{"title", "quantity", "unit_price" (HT), "vat_rate" ("20"...), "description"?, "unit"?}]
+    # For modules: creates a draft that a user reviews, then issues from Gestionara.
+    # lines: [{"title", "quantity", "unit_price" (excl. VAT), "vat_rate" ("20"...), "description"?, "unit"?}]
     if not isinstance(customer, InvoiceCustomer):
         raise InvoicingError("Client inconnu.")
     cleaned = []
@@ -79,12 +90,22 @@ def invoice_connector(invoice):
     return connector
 
 def remember_error(invoice, error):
-    # L'erreur reste affichée sur la facture jusqu'au prochain essai réussi
+    # The error stays on the invoice until the next successful attempt
     Invoice.objects.filter(pk=invoice.pk).update(sync_error=str(error))
     invoice.sync_error = str(error)
 
 def issue_invoice(invoice):
-    # Nouvel essai possible après un échec de transmission : la facture existe déjà sur la plateforme
+    if not cache.add(ISSUE_LOCK_KEY, invoice.pk, ISSUE_LOCK_SECONDS):
+        raise InvoicingError("Une facture est déjà en cours d'émission : réessayez dans un instant.")
+    try:
+        # Read again under the lock: another request may have just issued it
+        invoice.refresh_from_db()
+        return issue_locked_invoice(invoice)
+    finally:
+        cache.delete(ISSUE_LOCK_KEY)
+
+def issue_locked_invoice(invoice):
+    # Retry after a failed send: the invoice already exists on the platform
     retry = bool(invoice.remote_id and invoice.sync_error and not invoice.einvoice_sent)
     if invoice.status != Invoice.Status.DRAFT and not retry:
         raise InvoicingError("Seul un brouillon peut être émis.")
@@ -150,7 +171,7 @@ def cancel_invoice(invoice):
     if invoice.kind != Invoice.Kind.INVOICE or invoice.status != Invoice.Status.ISSUED:
         raise InvoicingError("Seule une facture émise et non payée peut être annulée ; sinon, faites un avoir.")
     if invoice.einvoice_sent:
-        # Une facture transmise ne s'annule pas : la règle est l'avoir
+        # A sent invoice can't be canceled: issue a credit note instead
         raise InvoicingError("Cette facture a été transmise à votre client : annulez-la par un avoir.")
     invoice_connector(invoice).cancel(invoice)
     return invoice
@@ -169,7 +190,7 @@ def create_credit_note(invoice, reason, created_by=None):
         reason=reason[:500],
         created_by=created_by,
     )
-    # Avoir total par défaut : chaque ligne avec une quantité négative, à ajuster avant émission
+    # Full credit note by default: every line negated, to adjust before issuing
     InvoiceLine.objects.bulk_create(
         InvoiceLine(
             invoice=note,
@@ -195,7 +216,7 @@ def sync_received():
     return count
 
 def sync_all():
-    # Tâche planifiée : statuts des factures émises, puis factures reçues
+    # Scheduled task: issued invoice statuses, then received invoices
     since = timezone.now() - timedelta(days=SYNC_DAYS)
     refreshed = failed = 0
     invoices = Invoice.objects.exclude(remote_id="").exclude(status=Invoice.Status.CANCELED).filter(issued_at__gte=since)

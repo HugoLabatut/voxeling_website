@@ -17,3 +17,6 @@ __pycache__/
 
 # Configurations générées par deploy/new_site.py (propres à chaque serveur)
 /deploy/build/
+
+# Rapports de sécurité : ne jamais publier (dépôt public)
+/audit/
