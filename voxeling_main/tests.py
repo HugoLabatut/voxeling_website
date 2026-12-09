@@ -15,7 +15,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from .forms import contact_token
+from .forms import ClientContactForm, contact_token
 from rest_framework.test import APIClient
 
 User = get_user_model()
@@ -490,6 +490,26 @@ def contact_data(**changes):
         "started": contact_token(time.time() - 30),
         **changes,
     }
+
+class ContactFormValidationTests(TestCase):
+    def test_required_fields(self):
+        form = ClientContactForm(data={"started": contact_token(time.time() - 30)})
+        self.assertFalse(form.is_valid())
+        self.assertEqual(set(form.errors), {"name", "firstname", "email", "message"})
+
+    def test_optional_fields_may_stay_empty(self):
+        self.assertTrue(ClientContactForm(data=contact_data(telephone="", company="")).is_valid())
+
+    def test_bad_email_and_long_phone_are_refused(self):
+        form = ClientContactForm(data=contact_data(email="not-an-email", telephone="06123456789"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+        self.assertIn("telephone", form.errors)
+
+    def test_public_pages_are_available(self):
+        for view_name in ("index", "contact", "success", "legal", "privacy", "plan"):
+            with self.subTest(view_name=view_name):
+                self.assertEqual(self.client.get(reverse(view_name)).status_code, 200)
 
 class ContactFormTests(TestCase):
     def setUp(self):

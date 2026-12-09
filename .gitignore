@@ -8,6 +8,7 @@ __pycache__/
 
 # Base locale inutilisée (PostgreSQL en dev comme en prod)
 /db.sqlite3
+*.sqlite3
 
 # Fichiers envoyés depuis Gestionara
 /media/
