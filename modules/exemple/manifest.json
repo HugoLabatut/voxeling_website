@@ -1,0 +1,16 @@
+{
+    "name": "exemple",
+    "label": "Annonces (exemple)",
+    "version": "1.0.0",
+    "author": "Voxeling",
+    "description": "Module d'exemple : des annonces à afficher sur le site, avec une date de fin.",
+    "gestionara": "0.7.0",
+    "dependencies": [],
+    "permissions": [
+        {
+            "codename": "gerer_annonces",
+            "label": "Créer, modifier et supprimer les annonces",
+            "default_groups": ["Employee"]
+        }
+    ]
+}

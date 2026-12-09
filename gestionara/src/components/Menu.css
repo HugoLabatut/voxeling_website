@@ -1,0 +1,149 @@
+/**
+-> Gestionara - Menu.css
+-> Side menu styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+body {
+    margin: 0;
+}
+
+#menu-body h1 {
+    color: white;
+    padding: 1rem;
+}
+
+#menu-body {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 16rem;
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    background-color: grey;
+    box-shadow: 5px 0px 20px 0px rgba(0,0,0,0.53);
+    transition: flex-basis 200ms ease;
+}
+
+#menu-body.collapsed {
+    flex-basis: 4rem;
+}
+
+.menu-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.menu-titlebar h1 {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.menu-toggle {
+    display: flex;
+    flex-shrink: 0;
+    margin-right: 0.75rem;
+    padding: 0.4rem;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+}
+
+.menu-toggle:hover,
+.menu-toggle:focus-visible {
+    background-color: darkgrey;
+    color: black;
+}
+
+/* Collapsed menu: icons only, labels still read by screen readers */
+#menu-body.collapsed .menu-titlebar {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-bottom: 0.5rem;
+}
+
+#menu-body.collapsed .menu-toggle {
+    margin: 0;
+}
+
+#menu-body.collapsed .menu-nav-link,
+#menu-body.collapsed .menu-logout-button {
+    justify-content: center;
+    padding: 1rem 0;
+}
+
+#menu-body.collapsed .menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #menu-body {
+        transition: none;
+    }
+}
+
+#menu-nav-list {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.menu-nav-link {
+    text-decoration: none;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1rem;
+    color: white;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.menu-nav-link:hover,
+.menu-nav-link.active {
+    background-color: darkgrey;
+    color: black;
+}
+
+.menu-logout-form {
+    margin-top: auto;
+}
+
+.menu-logout-button {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1rem;
+    box-sizing: border-box;
+    cursor: pointer;
+    background-color: red;
+    color: white;
+    border: none;
+}
+
+.menu-logout-button:hover {
+    background-color: rgb(134, 0, 0);
+}
+
+#gestionara-copyright {
+    color: white;
+    padding: 0.5rem;
+}
+

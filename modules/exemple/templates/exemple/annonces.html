@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Annonces" %} - {{ site_style.site_name }}{% endblock %}
+
+{% block maincontent %}
+    <h1 class="apparition">{% translate "Annonces" %}</h1>
+    {% for annonce in annonces %}
+        <p class="apparition">
+            {% if annonce.lien %}<a class="classic-link" href="{{ annonce.lien }}">{{ annonce.texte }}</a>{% else %}{{ annonce.texte }}{% endif %}
+        </p>
+    {% empty %}
+        <p>{% translate "Aucune annonce pour le moment." %}</p>
+    {% endfor %}
+{% endblock %}

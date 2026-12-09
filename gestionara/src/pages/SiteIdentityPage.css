@@ -1,0 +1,33 @@
+/**
+-> Gestionara - SiteIdentityPage.css
+-> Site identity styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+.site-identity-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 48rem;
+}
+
+.site-identity-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.site-identity-form .gestionara-form-textinput,
+.site-identity-form .gestionara-form-textarea,
+.site-identity-form select {
+    width: 100%;
+    max-width: 40rem;
+}
+
+.site-identity-form small {
+    color: #555;
+}
+
+.site-identity-form .btn-prim {
+    align-self: flex-start;
+}

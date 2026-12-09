@@ -1,18 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Entreprise Voxeling - Plan de site{% endblock %}
-{% block meta_description %}Créateur d'environnement numérique.{% endblock %}
-{% block og_title %}Entreprise Voxeling - Plan de site{% endblock %}
-{% block og_description %}Site officiel de l'entreprise Voxeling. Créateur d'environnement numérique{% endblock %}
+{% block title %}{{ site_style.site_name }} - {% translate "Plan de site" %}{% endblock %}
+{% block og_title %}{{ site_style.site_name }} - {% translate "Plan de site" %}{% endblock %}
 
 {% load static %}
 {% block maincontent %}
-    <h1>Plan de site</h1>
+    <h1>{% translate "Plan de site" %}</h1>
     <ul>
-        <li><a class="classic-link" href="{% url 'index' %}">Accueil</a></li>
-        <li><a class="classic-link" href="{% url 'contact' %}">Contact</a></li>
-        <li><a class="classic-link" href="{% url 'legal' %}">Mentions légales</a></li>
-        <li><a class="classic-link" href="{% url 'privacy' %}">Politique de confidentialité</a></li>
-        <li><a class="classic-link" href="{% url 'plan' %}">Plan de site</a></li>
+        <li><a class="classic-link" href="{% url 'index' %}">{% translate "Accueil" %}</a></li>
+        <li><a class="classic-link" href="{% url 'contact' %}">{% translate "Contact" %}</a></li>
+        <li><a class="classic-link" href="{% url 'legal' %}">{% translate "Mentions légales" %}</a></li>
+        <li><a class="classic-link" href="{% url 'privacy' %}">{% translate "Politique de confidentialité" %}</a></li>
+        <li><a class="classic-link" href="{% url 'plan' %}">{% translate "Plan de site" %}</a></li>
     </ul>
 {% endblock %}

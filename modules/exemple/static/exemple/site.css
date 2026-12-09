@@ -1,0 +1,25 @@
+/* Module styles on the public site and in the editor preview (imported by front/index.tsx).
+   --voxeling-* variables come from the site style chosen in Gestionara. */
+
+.exemple-annonces {
+    list-style: none;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border-left: 6px solid var(--voxeling-ink);
+    border-radius: var(--site-radius, 10px);
+    background: color-mix(in srgb, var(--voxeling-ink) 12%, transparent);
+}
+
+.exemple-annonces-alerte {
+    border-left-color: #d63939;
+    background: color-mix(in srgb, #d63939 14%, transparent);
+}
+
+.exemple-annonces li + li {
+    margin-top: 0.4rem;
+}
+
+.exemple-annonces a {
+    color: inherit;
+    text-decoration: underline;
+}

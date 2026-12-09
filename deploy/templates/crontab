@@ -1,0 +1,5 @@
+# Gestionara – {{SITE}} : tâches planifiées (crontab -u {{SITE}} deploy/build/{{SITE}}/crontab)
+# Minutes décalées d'un site à l'autre : tous les sites n'appellent pas Qonto à la même seconde
+{{INVOICING_MINUTES}} * * * * cd {{APP_DIR}} && venv/bin/python manage.py invoicing sync
+{{MODULES_MINUTES}} * * * * cd {{APP_DIR}} && venv/bin/python manage.py modules run-tasks
+{{STATS_MINUTE}} 3 * * * cd {{APP_DIR}} && venv/bin/python manage.py archive_stats

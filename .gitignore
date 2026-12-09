@@ -1,8 +1,23 @@
-venv/
+/.DS_Store
+/.env
+
+# Python
+/venv/
 __pycache__/
 *.py[cod]
-db.sqlite3
-*.sqlite3
-.DS_Store
-.env
 
+# Base locale inutilisée (PostgreSQL en dev comme en prod)
+/db.sqlite3
+*.sqlite3
+
+# Fichiers envoyés depuis Gestionara
+/media/
+
+# Fichiers statiques collectés (STATIC_ROOT par défaut)
+/staticfiles/
+
+# Configurations générées par deploy/new_site.py (propres à chaque serveur)
+/deploy/build/
+
+# Rapports de sécurité : ne jamais publier (dépôt public)
+/audit/

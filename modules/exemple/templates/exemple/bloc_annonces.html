@@ -1,0 +1,8 @@
+{# block.data: what display_annonces() returned #}
+<ul class="exemple-annonces exemple-annonces-{{ block.data.style }}">
+    {% for annonce in block.data.annonces %}
+        <li>
+            {% if annonce.lien %}<a href="{{ annonce.lien }}">{{ annonce.texte }}</a>{% else %}{{ annonce.texte }}{% endif %}
+        </li>
+    {% endfor %}
+</ul>

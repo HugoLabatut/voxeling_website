@@ -1,0 +1,28 @@
+# Gestionara – {{SITE}} : /etc/systemd/system/gestionara-{{SITE}}.service
+[Unit]
+Description=Gestionara {{SITE}} ({{DOMAIN}})
+After=network.target postgresql.service
+
+[Service]
+User={{SITE}}
+Group=www-data
+WorkingDirectory={{APP_DIR}}
+RuntimeDirectory=gestionara-{{SITE}}
+ExecStart={{APP_DIR}}/venv/bin/gunicorn voxeling_website.wsgi:application \
+    --bind unix:/run/gestionara-{{SITE}}/gunicorn.sock \
+    --umask 007 \
+    --workers 3 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile -
+Restart=on-failure
+
+# Le site ne voit que son propre dossier et ne peut pas gagner de droits
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths={{APP_DIR}} {{MEDIA_ROOT}}
+
+[Install]
+WantedBy=multi-user.target

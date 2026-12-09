@@ -1,10 +1,7 @@
 """
-ASGI config for voxeling_website project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
+-> Gestionara - asgi.py
+-> ASGI entry point
+-> Copyright (c) Voxeling. All rights reserved.
 """
 
 import os

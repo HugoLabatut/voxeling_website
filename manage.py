@@ -1,5 +1,10 @@
 #!/usr/bin/env python
-"""Django's command-line utility for administrative tasks."""
+"""
+-> Gestionara - manage.py
+-> Django command-line utility
+-> Copyright (c) Voxeling. All rights reserved.
+"""
+
 import os
 import sys
 

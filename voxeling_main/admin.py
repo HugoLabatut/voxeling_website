@@ -1,3 +1,7 @@
-from django.contrib import admin
+"""
+-> Gestionara - admin.py
+-> Django admin registrations
+-> Copyright (c) Voxeling. All rights reserved.
+"""
 
-# Register your models here.
+from django.contrib import admin

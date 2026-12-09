@@ -1,17 +1,38 @@
-{% load static %}
+{% load i18n %}
 {% block header %}
-<nav class="navbar header navbar-expand-lg navbar-dark bg-primary">
+<nav class="navbar header navbar-expand-lg header-{{ site_style.header_shape }}{% if site_style.header_sticky %} sticky-top{% endif %}" data-bs-theme="{{ site_style.ink_theme }}">
     <div class="container-fluid">
-        <a class="navbar-brand" href="#"><img width="50px" src="{% static 'voxeling_main/images/etr_vxl_logo_blue.svg' %}" /><b>Voxeling</b></a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <a class="navbar-brand" href="{% url 'index' %}">
+            {% if site_style.logo %}
+                <img class="site-logo" src="{{ site_style.logo.file.url }}" alt="" />
+            {% endif %}
+            <b>{{ site_style.site_name }}</b>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{% translate 'Ouvrir le menu' %}">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link active" href="{% url 'index' %}">Accueil</a>
+                    <a class="nav-link active" href="{% url 'index' %}">{% translate "Accueil" %}</a>
                 </li>
+                {% for item in header_menu %}
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ item.get_url }}">{{ item.label }}</a>
+                </li>
+                {% endfor %}
             </ul>
+            {% if language_links %}
+            <ul class="navbar-nav language-switch" aria-label="{% translate 'Langue du site' %}">
+                {% for link in language_links %}
+                <li class="nav-item">
+                    <a class="nav-link{% if link.active %} active fw-bold{% endif %}" href="{{ link.url }}" hreflang="{{ link.code }}" lang="{{ link.code }}"{% if link.active %} aria-current="true"{% endif %}>
+                        {{ link.code|upper }}<span class="visually-hidden"> – {{ link.name }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
     </div>
 </nav>
