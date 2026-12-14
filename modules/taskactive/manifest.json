@@ -1,0 +1,21 @@
+{
+    "name": "taskactive",
+    "label": "TaskActive",
+    "version": "1.0.0",
+    "author": "Voxeling",
+    "description": "Taux et seuils de l'app TaskActive, simulateur de revenu net et liste d'attente.",
+    "gestionara": "0.7.0",
+    "dependencies": [],
+    "permissions": [
+        {
+            "codename": "gerer_taux",
+            "label": "Modifier les taux et les seuils de TaskActive",
+            "default_groups": []
+        },
+        {
+            "codename": "consulter_liste_attente",
+            "label": "Consulter, exporter et supprimer les inscriptions à la liste d'attente",
+            "default_groups": []
+        }
+    ]
+}

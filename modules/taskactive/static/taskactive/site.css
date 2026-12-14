@@ -1,0 +1,131 @@
+/* TaskActive module styles on the public site and in the editor preview (imported by front/index.tsx).
+   --voxeling-* variables come from the site style chosen in Gestionara. */
+
+.taskactive-liste-attente,
+.taskactive-simulateur {
+    padding: 1.5rem;
+    border-radius: var(--site-radius, 10px);
+    background: color-mix(in srgb, var(--voxeling-ink) 8%, transparent);
+}
+
+.taskactive-titre {
+    margin-top: 0;
+}
+
+.taskactive-champ {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+}
+
+.taskactive-champ input,
+.taskactive-champ select {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--voxeling-accent) 30%, transparent);
+    border-radius: calc(var(--site-radius, 10px) / 2);
+    font: inherit;
+    background: var(--voxeling-background, #fff);
+    color: inherit;
+}
+
+.taskactive-consentement {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    font-size: 0.92rem;
+}
+
+.taskactive-consentement input {
+    margin-top: 0.25rem;
+}
+
+.taskactive-consentement a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.taskactive-bouton {
+    padding: 0.65rem 1.4rem;
+    border: none;
+    border-radius: var(--site-radius, 10px);
+    font: inherit;
+    font-weight: 600;
+    background: var(--voxeling-ink);
+    color: var(--voxeling-on-ink);
+    cursor: pointer;
+}
+
+.taskactive-bouton:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Anti-spam field: off screen rather than display: none, which some robots skip */
+.taskactive-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* Simulator */
+
+.taskactive-simulateur-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    column-gap: 1.25rem;
+}
+
+.taskactive-simulateur-form .taskactive-consentement {
+    grid-column: 1 / -1;
+}
+
+.taskactive-resultat dl {
+    margin: 0 0 1rem;
+}
+
+.taskactive-resultat dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--voxeling-accent) 15%, transparent);
+}
+
+.taskactive-resultat dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.taskactive-net {
+    font-size: 1.2rem;
+}
+
+.taskactive-net dd {
+    color: var(--voxeling-ink);
+}
+
+.taskactive-alerte,
+.taskactive-erreur {
+    padding: 0.6rem 0.8rem;
+    border-left: 4px solid #d63939;
+    background: color-mix(in srgb, #d63939 10%, transparent);
+}
+
+.taskactive-mention {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.taskactive-mention a {
+    color: inherit;
+}
+
+.taskactive-page {
+    max-width: 40rem;
+}

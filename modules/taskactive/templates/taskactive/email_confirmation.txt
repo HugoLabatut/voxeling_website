@@ -1,0 +1,15 @@
+{% autoescape off %}Bonjour,
+
+Vous avez demandé à être prévenu de la sortie de TaskActive, l'app qui vous montre ce que vous gagnez vraiment, cotisations URSSAF déduites.
+
+Pour confirmer votre inscription, ouvrez ce lien :
+{{ confirmation_url }}
+
+Sans confirmation sous {{ days }} jours, votre adresse sera supprimée.
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.
+
+Pour vous désinscrire à tout moment :
+{{ unsubscribe_url }}
+
+Voxeling
+{% endautoescape %}

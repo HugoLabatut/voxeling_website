@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{# Waitlist pages: thanks, confirmation, unsubscription, errors #}
+
+{% block title %}{{ titre }} - {{ site_style.site_name }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block maincontent %}
+    <div class="taskactive-page">
+        <h1>{{ titre }}</h1>
+        <p>{{ message }}</p>
+        {% if action %}
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="taskactive-bouton">{{ action }}</button>
+            </form>
+        {% endif %}
+        <p><a href="{% url 'index' %}">Retour à l'accueil</a></p>
+    </div>
+{% endblock %}

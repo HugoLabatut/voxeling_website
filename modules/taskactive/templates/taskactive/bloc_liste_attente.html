@@ -1,0 +1,33 @@
+{# block.data: what display_liste_attente() returned (titre, bouton, started) #}
+{% with prefix="taskactive-"|add:block.id|slugify %}
+<div class="taskactive-liste-attente">
+    <h2 class="taskactive-titre">{{ block.data.titre }}</h2>
+    <form method="post" action="{% url 'taskactive-site:inscription' %}">
+        {% csrf_token %}
+        <input type="hidden" name="started" value="{{ block.data.started }}">
+
+        {# Trap for robots: hidden from people, left empty by them #}
+        <div class="taskactive-hp" aria-hidden="true">
+            <label for="{{ prefix }}-website">Site web</label>
+            <input type="text" id="{{ prefix }}-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="taskactive-champ">
+            <label for="{{ prefix }}-email">Adresse e-mail</label>
+            <input type="email" id="{{ prefix }}-email" name="email" maxlength="254" autocomplete="email" required>
+        </div>
+
+        {# Legal text: fixed here, never a block setting #}
+        <div class="taskactive-consentement">
+            <input type="checkbox" id="{{ prefix }}-consent" name="consent" required>
+            <label for="{{ prefix }}-consent">
+                J'accepte que Voxeling utilise mon adresse e-mail pour me prévenir de la sortie de TaskActive.
+                Je peux me désinscrire à tout moment.
+                <a href="{% url 'privacy' %}">Politique de confidentialité</a>
+            </label>
+        </div>
+
+        <button type="submit" class="taskactive-bouton">{{ block.data.bouton }}</button>
+    </form>
+</div>
+{% endwith %}

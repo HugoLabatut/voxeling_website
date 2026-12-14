@@ -1,0 +1,64 @@
+{% load static %}
+{# block.data: titre, activite, taux_horaire (clean_simulateur). Filled in by static/taskactive/simulateur.js #}
+{% with prefix="taskactive-"|add:block.id|slugify %}
+<div class="taskactive-simulateur" data-taskactive-simulateur data-rates-url="{% url 'taskactive-site:rates' %}">
+    <h2 class="taskactive-titre">{{ block.data.titre }}</h2>
+
+    <form class="taskactive-simulateur-form" novalidate>
+        <div class="taskactive-champ">
+            <label for="{{ prefix }}-taux">Taux horaire facturé (€)</label>
+            <input type="number" id="{{ prefix }}-taux" name="taux" min="1" max="2000" step="0.5" value="{{ block.data.taux_horaire }}" inputmode="decimal">
+        </div>
+        <div class="taskactive-champ">
+            <label for="{{ prefix }}-heures">Heures facturées par semaine</label>
+            <input type="number" id="{{ prefix }}-heures" name="heures" min="1" max="80" step="1" value="30" inputmode="numeric">
+        </div>
+        <div class="taskactive-champ">
+            <label for="{{ prefix }}-semaines">Semaines travaillées par an</label>
+            <input type="number" id="{{ prefix }}-semaines" name="semaines" min="1" max="52" step="1" value="45" inputmode="numeric">
+        </div>
+        <div class="taskactive-champ">
+            <label for="{{ prefix }}-activite">Activité</label>
+            <select id="{{ prefix }}-activite" name="activite">
+                <option value="BNC_SSI"{% if block.data.activite == "BNC_SSI" %} selected{% endif %}>Libéral non réglementé (BNC)</option>
+                <option value="BNC_CIPAV"{% if block.data.activite == "BNC_CIPAV" %} selected{% endif %}>Libéral réglementé (CIPAV)</option>
+                <option value="BIC_SERVICES"{% if block.data.activite == "BIC_SERVICES" %} selected{% endif %}>Prestations commerciales ou artisanales (BIC)</option>
+                <option value="BIC_VENTE"{% if block.data.activite == "BIC_VENTE" %} selected{% endif %}>Vente de marchandises (BIC)</option>
+            </select>
+        </div>
+        <div class="taskactive-champ" data-statut hidden>
+            <label for="{{ prefix }}-statut">Vous êtes</label>
+            <select id="{{ prefix }}-statut" name="statut">
+                <option value="ARTISAN">Artisan</option>
+                <option value="COMMERCANT">Commerçant</option>
+            </select>
+        </div>
+        <div class="taskactive-consentement">
+            <input type="checkbox" id="{{ prefix }}-vl" name="versement_liberatoire">
+            <label for="{{ prefix }}-vl">J'ai opté pour le versement libératoire de l'impôt</label>
+        </div>
+    </form>
+
+    <div class="taskactive-resultat" aria-live="polite" data-resultat hidden>
+        <dl>
+            <div><dt>Chiffre d'affaires par mois</dt><dd data-valeur="brut"></dd></div>
+            <div><dt>Cotisations et contributions</dt><dd data-valeur="prelevements"></dd></div>
+            <div class="taskactive-net"><dt>Ce qu'il vous reste par mois</dt><dd data-valeur="net"></dd></div>
+            <div><dt>Soit par heure facturée</dt><dd data-valeur="net_horaire"></dd></div>
+        </dl>
+        <p class="taskactive-seuil" data-seuil></p>
+        <p class="taskactive-alerte" data-plafond hidden></p>
+    </div>
+
+    <p class="taskactive-erreur" data-erreur hidden></p>
+    <noscript><p class="taskactive-erreur">Le simulateur a besoin de JavaScript pour fonctionner.</p></noscript>
+
+    <p class="taskactive-mention">
+        Estimation, hors impôt sur le revenu et hors ACRE : elle ne remplace pas votre déclaration URSSAF.
+        <a data-source href="" target="_blank" rel="noopener" hidden>Source des taux</a>
+    </p>
+</div>
+{% endwith %}
+{# Loaded once per block: simulateur.js does not start the same block twice #}
+<script src="{% static 'taskactive/engine.js' %}" defer></script>
+<script src="{% static 'taskactive/simulateur.js' %}" defer></script>
