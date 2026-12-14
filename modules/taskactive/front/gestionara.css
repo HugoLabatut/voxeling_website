@@ -1,0 +1,28 @@
+/**
+-> Gestionara - gestionara.css
+-> TaskActive module: back office styles
+-> Copyright (c) Voxeling. All rights reserved.
+**/
+
+.taskactive-tableau {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+.taskactive-tableau table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.taskactive-tableau th,
+.taskactive-tableau td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.taskactive-tableau td:nth-child(n + 3) {
+    font-variant-numeric: tabular-nums;
+}
