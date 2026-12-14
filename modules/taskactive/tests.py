@@ -23,7 +23,7 @@ from voxeling_main.modules.sync import sync_modules
 from .blocks import clean_liste_attente, clean_simulateur, display_liste_attente
 from .models import RatePeriod, ThresholdPeriod, WaitlistEntry
 from .signup import fresh_token, read_token
-from .tasks import supprimer_inscriptions_non_confirmees
+from .tasks import supprimer_inscriptions_confirmees_anciennes, supprimer_inscriptions_non_confirmees
 from .views import csv_cell
 
 User = get_user_model()
@@ -373,6 +373,17 @@ class CleanupTaskTests(TaskActiveTestCase):
         self.assertEqual(
             sorted(WaitlistEntry.objects.values_list("email", flat=True)),
             ["confirme@mail.fr", "recent@mail.fr"],
+        )
+
+    def test_deletes_confirmed_after_six_months_only(self):
+        now = timezone.now()
+        WaitlistEntry.objects.create(email="ancien@mail.fr", consent_at=now, confirmed_at=now - timedelta(days=184))
+        WaitlistEntry.objects.create(email="recent@mail.fr", consent_at=now, confirmed_at=now - timedelta(days=182))
+        WaitlistEntry.objects.create(email="attente@mail.fr", consent_at=now)
+        supprimer_inscriptions_confirmees_anciennes()
+        self.assertEqual(
+            sorted(WaitlistEntry.objects.values_list("email", flat=True)),
+            ["attente@mail.fr", "recent@mail.fr"],
         )
 
 
