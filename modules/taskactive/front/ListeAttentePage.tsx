@@ -42,7 +42,7 @@ export default function ListeAttentePage() {
             <h2>{t("Liste d'attente")}</h2>
             <p>
                 {t('{confirmed} inscription(s) confirmée(s), {pending} en attente de confirmation.', { confirmed, pending: entries.length - confirmed })}
-                {' '}{t('Une inscription non confirmée est supprimée au bout de 7 jours.')}
+                {' '}{t('Une inscription non confirmée est supprimée au bout de 7 jours, une inscription confirmée au bout de 6 mois.')}
             </p>
             <p>
                 {/* A plain link: the browser downloads the file with the Gestionara session */}

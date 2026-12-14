@@ -20,6 +20,10 @@ MAX_AGE = 24 * 60 * 60     # page left open longer than this: reload it
 # Without confirmation, an address is deleted after this delay (tasks.py)
 UNCONFIRMED_DAYS = 7
 
+# A confirmed address is kept this long after its confirmation, then deleted (tasks.py).
+# The privacy policy announces it: change both together
+CONFIRMED_DAYS = 183   # about 6 months
+
 
 def fresh_token(now=None):
     return signing.dumps(int(now if now is not None else time.time()), salt=TOKEN_SALT)
