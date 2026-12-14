@@ -108,6 +108,7 @@ class RatesJsonTests(TaskActiveTestCase):
         self.enable()
         create_rate_period()
         self.assertEqual(self.client.get(RATES_URL).json()["ratePeriods"], [{
+            "country": "FR",
             "activity": "BNC_SSI",
             "startDate": "2026-01-01",
             "contributionRate": 2560,
@@ -122,6 +123,7 @@ class RatesJsonTests(TaskActiveTestCase):
         self.enable()
         create_threshold_period()
         self.assertEqual(self.client.get(RATES_URL).json()["thresholdPeriods"], [{
+            "country": "FR",
             "startDate": "2026-01-01",
             "thresholds": {
                 "SERVICES": {"microCeiling": 8_360_000, "vatBase": 3_750_000, "vatMajore": 4_125_000},
@@ -154,6 +156,15 @@ class ModelRulesTests(TaskActiveTestCase):
         create_rate_period()
         with self.assertRaises(IntegrityError), transaction.atomic():
             create_rate_period()
+
+    def test_same_date_allowed_in_another_country(self):
+        # Only "FR" is offered today; the database already accepts a future country
+        create_rate_period()
+        create_rate_period(country="BE")
+        create_threshold_period()
+        create_threshold_period(country="BE")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            create_threshold_period()
 
     def test_rate_above_100_percent_refused(self):
         # 25.6 typed as 256000 instead of 2560

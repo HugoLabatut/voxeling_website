@@ -4,6 +4,9 @@
 -> Copyright (c) Voxeling. All rights reserved.
 **/
 
+// Same values as COUNTRIES (models.py) and in the app
+export type Country = 'FR';
+
 // Same values as RatePeriod.ACTIVITIES (models.py) and ACTIVITIES in the app
 export type Activity = 'BIC_VENTE' | 'BIC_SERVICES' | 'BNC_SSI' | 'BNC_CIPAV';
 
@@ -19,6 +22,7 @@ export const ACTIVITIES = Object.keys(ACTIVITY_LABELS) as Activity[];
 // Same fields as RatePeriodSerializer (serializers.py). Rates in basis points: 2560 = 25.6 %
 export type RatePeriod = {
     id: number;
+    country: Country;
     activity: Activity;
     start_date: string;
     contribution_rate: number;
@@ -34,6 +38,7 @@ export type RatePeriod = {
 // Same fields as ThresholdPeriodSerializer (serializers.py). Amounts in cents
 export type ThresholdPeriod = {
     id: number;
+    country: Country;
     start_date: string;
     services_micro_ceiling: number;
     services_vat_base: number;

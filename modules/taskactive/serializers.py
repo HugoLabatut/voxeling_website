@@ -23,6 +23,7 @@ class RatePeriodPublicSerializer(serializers.ModelSerializer):
     class Meta:
         model = RatePeriod
         fields = (
+            "country",
             "activity",
             "startDate",
             "contributionRate",
@@ -47,7 +48,7 @@ class ThresholdPeriodPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ThresholdPeriod
-        fields = ("startDate", "thresholds", "source")
+        fields = ("country", "startDate", "thresholds", "source")
 
     def get_thresholds(self, period):
         # Keys: the ThresholdCategory type of the app
@@ -96,7 +97,7 @@ def validate_source(source):
 class RatePeriodSerializer(serializers.ModelSerializer):
     class Meta:
         model = RatePeriod
-        fields = ("id", "activity", "start_date", *RATE_FIELDS, "source", "updated_at")
+        fields = ("id", "country", "activity", "start_date", *RATE_FIELDS, "source", "updated_at")
         read_only_fields = ("updated_at",)
         # Uniqueness checked in validate(), with a readable message
         validators = []
@@ -112,9 +113,10 @@ class RatePeriodSerializer(serializers.ModelSerializer):
         return validate_source(source)
 
     def validate(self, attrs):
+        country = attrs.get("country", getattr(self.instance, "country", "FR"))
         activity = attrs.get("activity", getattr(self.instance, "activity", None))
         start_date = attrs.get("start_date", getattr(self.instance, "start_date", None))
-        duplicates = RatePeriod.objects.filter(activity=activity, start_date=start_date)
+        duplicates = RatePeriod.objects.filter(country=country, activity=activity, start_date=start_date)
         if self.instance is not None:
             duplicates = duplicates.exclude(pk=self.instance.pk)
         if duplicates.exists():
@@ -125,10 +127,11 @@ class RatePeriodSerializer(serializers.ModelSerializer):
 class ThresholdPeriodSerializer(serializers.ModelSerializer):
     class Meta:
         model = ThresholdPeriod
-        fields = ("id", "start_date", *THRESHOLD_FIELDS, "source", "updated_at")
+        fields = ("id", "country", "start_date", *THRESHOLD_FIELDS, "source", "updated_at")
         read_only_fields = ("updated_at",)
+        # Uniqueness checked in validate(), with a readable message
+        validators = []
         extra_kwargs = {
-            "start_date": {"validators": []},
             **{
                 field: {"error_messages": {"min_value": "Un seuil ne peut pas être négatif."}}
                 for field in THRESHOLD_FIELDS
@@ -142,7 +145,7 @@ class ThresholdPeriodSerializer(serializers.ModelSerializer):
         def value(field):
             return attrs.get(field, getattr(self.instance, field, None))
 
-        duplicates = ThresholdPeriod.objects.filter(start_date=value("start_date"))
+        duplicates = ThresholdPeriod.objects.filter(country=value("country") or "FR", start_date=value("start_date"))
         if self.instance is not None:
             duplicates = duplicates.exclude(pk=self.instance.pk)
         if duplicates.exists():

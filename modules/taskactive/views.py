@@ -46,8 +46,8 @@ EMAIL_MAX_LENGTH = 254
 def rates_json(request):
     # Public on purpose: the app and the simulator read it without an account.
     # Module disabled -> 404, handled by Gestionara before this view.
-    rate_periods = RatePeriod.objects.order_by("activity", "start_date")
-    threshold_periods = ThresholdPeriod.objects.order_by("start_date")
+    rate_periods = RatePeriod.objects.order_by("country", "activity", "start_date")
+    threshold_periods = ThresholdPeriod.objects.order_by("country", "start_date")
     # Lets the app know whether its cached copy is still up to date
     updated_at = max(
         (date for date in (

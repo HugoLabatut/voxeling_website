@@ -20,6 +20,14 @@ from django.db.models import F, Q
 BASIS_POINTS_MAX = 10_000  # 100 %
 
 
+# Same values as COUNTRIES in the app. One country for now: the list grows with the European opening
+COUNTRIES = [("FR", "France")]
+
+
+def country_field():
+    return models.CharField("pays", max_length=2, choices=COUNTRIES, default="FR")
+
+
 def basis_points_field(label):
     return models.PositiveIntegerField(
         label,
@@ -43,6 +51,7 @@ class RatePeriod(models.Model):
         ("BNC_CIPAV", "Libéral réglementé (CIPAV)"),
     ]
 
+    country = country_field()
     activity = models.CharField("activité", max_length=20, choices=ACTIVITIES)
     start_date = models.DateField("valable à partir du")
     contribution_rate = basis_points_field("cotisations")
@@ -58,11 +67,11 @@ class RatePeriod(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["activity", "-start_date"]
+        ordering = ["country", "activity", "-start_date"]
         verbose_name = "période de taux"
         verbose_name_plural = "périodes de taux"
         constraints = [
-            models.UniqueConstraint(fields=["activity", "start_date"], name="taskactive_unique_rate_period"),
+            models.UniqueConstraint(fields=["country", "activity", "start_date"], name="taskactive_unique_rate_period"),
             models.CheckConstraint(
                 condition=Q(contribution_rate__lte=BASIS_POINTS_MAX)
                 & Q(cfp_artisan__lte=BASIS_POINTS_MAX)
@@ -81,7 +90,8 @@ class RatePeriod(models.Model):
 class ThresholdPeriod(models.Model):
     """Thresholds valid from start_date. Both categories in one row, so neither can be missing."""
 
-    start_date = models.DateField("valable à partir du", unique=True)
+    country = country_field()
+    start_date = models.DateField("valable à partir du")
     # Services (BIC_SERVICES, BNC_SSI, BNC_CIPAV)
     services_micro_ceiling = cents_field("services : plafond micro")
     services_vat_base = cents_field("services : seuil de TVA")
@@ -95,10 +105,11 @@ class ThresholdPeriod(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-start_date"]
+        ordering = ["country", "-start_date"]
         verbose_name = "période de seuils"
         verbose_name_plural = "périodes de seuils"
         constraints = [
+            models.UniqueConstraint(fields=["country", "start_date"], name="taskactive_unique_threshold_period"),
             # The higher VAT threshold is always above the base threshold
             models.CheckConstraint(
                 condition=Q(services_vat_majore__gt=F("services_vat_base"))
