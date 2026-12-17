@@ -2,6 +2,14 @@
 
 Versions de Gestionara. Avant une mise à jour, lire « À faire avant la mise à jour » de chaque version entre l'ancienne et la nouvelle (voir `docs/installation.md`).
 
+## À venir (1.0)
+
+Socle du magasin de modules.
+
+- **SDK côté serveur** : un module n'importe plus que `gestionara_sdk`, dont les noms restent stables. `voxeling_main.modules` fonctionne encore.
+- **Modules déjà compilés** : `pnpm build:module <nom>` compile l'interface d'un module à part ; Gestionara la charge sans être reconstruit.
+- **Variables de style** : `--site-ink`, `--site-on-ink`, `--site-text` et `--site-background` remplacent `--voxeling-ink`, `--voxeling-on-ink`, `--voxeling-accent` et `--voxeling-background`. Les anciens noms restent lisibles ; un style personnalisé ou un thème qui les redéfinit doit passer aux nouveaux.
+
 ## 0.9.0 — Distribution
 
 Gestionara s'installe chez d'autres clients : une installation par site, sans rien de propre à Voxeling dans le code.

@@ -6,7 +6,7 @@
 
 from rest_framework import serializers
 
-from voxeling_main.blocks import is_safe_url
+from gestionara_sdk.security import is_safe_url
 from .models import Annonce
 
 

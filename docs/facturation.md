@@ -109,8 +109,7 @@ Si la transmission échoue après la création chez Qonto, la facture garde son 
 Un module (hébergement, ventes...) crée une facture brouillon, qu'un utilisateur relit puis émet :
 
 ```python
-from voxeling_main.invoicing.services import create_draft_invoice
-from voxeling_main.models import InvoiceCustomer
+from gestionara_sdk.invoicing import InvoiceCustomer, create_draft_invoice
 
 invoice = create_draft_invoice(
     customer,  # un InvoiceCustomer

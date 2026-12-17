@@ -70,7 +70,8 @@ export default function ModulesPage() {
                     </div>
                     <p>{module.description}</p>
                     {module.dependencies.length > 0 && <p><small>{t('A besoin de : {modules}', { modules: module.dependencies.join(', ') })}</small></p>}
-                    {!MODULE_FRONTS[module.name] && <p><small>{t("Ce module n'a pas d'écran dans Gestionara.")}</small></p>}
+                    {module.enabled && module.front && !MODULE_FRONTS[module.name] && <p className="page-error">{t("L'écran de ce module n'a pas pu être chargé. Rechargez la page ; si cela continue, contactez votre prestataire.")}</p>}
+                    {!module.front && !MODULE_FRONTS[module.name] && <p><small>{t("Ce module n'a pas d'écran dans Gestionara.")}</small></p>}
 
                     {module.permissions && module.permissions.length > 0 && (
                         <table className="module-permissions">

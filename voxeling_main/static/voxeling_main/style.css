@@ -1,19 +1,24 @@
 :root {
-    --voxeling-ink: #1371FF;
-    --voxeling-accent: #ffffff;
-    --voxeling-background: #000000;
+    --site-ink: #1371FF;
+    --site-text: #ffffff;
+    --site-background: #000000;
 }
 
 :root {
-    --voxeling-on-ink: #ffffff;
+    --site-on-ink: #ffffff;
     --site-font: 'Source Sans 3', system-ui, sans-serif;
     --site-heading-font: 'Source Sans 3', system-ui, sans-serif;
     --site-radius: 25px;
+    /* Former names, for modules and page styles written before the SDK */
+    --voxeling-ink: var(--site-ink);
+    --voxeling-on-ink: var(--site-on-ink);
+    --voxeling-accent: var(--site-text);
+    --voxeling-background: var(--site-background);
 }
 
 body {
-    background: var(--voxeling-background);
-    color: var(--voxeling-accent);
+    background: var(--site-background);
+    color: var(--site-text);
     font-family: var(--site-font);
 }
 
@@ -23,7 +28,7 @@ h1, h2, h3, h4, h5, h6 {
 
 nav.header {
     margin-bottom: 1rem;
-    background-color: var(--site-header, var(--voxeling-ink));
+    background-color: var(--site-header, var(--site-ink));
 }
 
 nav.header.header-rounded {
@@ -33,7 +38,7 @@ nav.header.header-rounded {
 
 nav.header .navbar-brand,
 nav.header .nav-link {
-    color: var(--site-on-header, var(--voxeling-on-ink));
+    color: var(--site-on-header, var(--site-on-ink));
 }
 
 .site-logo {
@@ -76,13 +81,13 @@ main.container {
 
 main h1 {
     margin-bottom: 1.5rem;
-    color: var(--voxeling-accent);
+    color: var(--site-text);
     font-size: clamp(2.5rem, 7vw, 5rem);
     font-weight: 700;
 }
 
 main a {
-    color: var(--voxeling-accent);
+    color: var(--site-text);
     font-weight: 600;
 }
 
@@ -90,19 +95,19 @@ main a {
 .contact-form {
     margin: 1rem;
     padding: 3rem;
-    background: color-mix(in srgb, var(--voxeling-accent) 8%, var(--voxeling-background));
+    background: color-mix(in srgb, var(--site-text) 8%, var(--site-background));
     border-radius: var(--site-radius);
 }
 
 .form-control {
     border-radius: var(--site-radius);
-    background: color-mix(in srgb, var(--voxeling-accent) 14%, var(--voxeling-background));
-    color: var(--voxeling-accent);
+    background: color-mix(in srgb, var(--site-text) 14%, var(--site-background));
+    color: var(--site-text);
 }
 
 .form-control:focus {
-    background: color-mix(in srgb, var(--voxeling-accent) 14%, var(--voxeling-background));
-    color: var(--voxeling-accent);
+    background: color-mix(in srgb, var(--site-text) 14%, var(--site-background));
+    color: var(--site-text);
 }
 
 .btn {
@@ -110,15 +115,15 @@ main a {
 }
 
 .btn-primary {
-    --bs-btn-bg: var(--voxeling-ink);
-    --bs-btn-border-color: var(--voxeling-ink);
-    --bs-btn-color: var(--voxeling-on-ink);
-    --bs-btn-hover-bg: color-mix(in srgb, var(--voxeling-ink) 85%, black);
-    --bs-btn-hover-border-color: color-mix(in srgb, var(--voxeling-ink) 85%, black);
-    --bs-btn-hover-color: var(--voxeling-on-ink);
-    --bs-btn-active-bg: color-mix(in srgb, var(--voxeling-ink) 75%, black);
-    --bs-btn-active-border-color: color-mix(in srgb, var(--voxeling-ink) 75%, black);
-    --bs-btn-active-color: var(--voxeling-on-ink);
+    --bs-btn-bg: var(--site-ink);
+    --bs-btn-border-color: var(--site-ink);
+    --bs-btn-color: var(--site-on-ink);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--site-ink) 85%, black);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--site-ink) 85%, black);
+    --bs-btn-hover-color: var(--site-on-ink);
+    --bs-btn-active-bg: color-mix(in srgb, var(--site-ink) 75%, black);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--site-ink) 75%, black);
+    --bs-btn-active-color: var(--site-on-ink);
 }
 
 .apparition {
@@ -307,8 +312,8 @@ body {
     margin-bottom: 1rem;
     padding: 0.75rem 1.5rem;
     border-radius: var(--site-radius);
-    background: var(--voxeling-ink);
-    color: var(--voxeling-on-ink);
+    background: var(--site-ink);
+    color: var(--site-on-ink);
     font-weight: 600;
 }
 
@@ -339,7 +344,7 @@ body {
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: var(--site-radius);
-    background: color-mix(in srgb, var(--voxeling-accent) 10%, var(--voxeling-background));
+    background: color-mix(in srgb, var(--site-text) 10%, var(--site-background));
 }
 
 .cms-video-frame iframe {
@@ -356,14 +361,14 @@ body {
     gap: 0.75rem;
     height: 100%;
     padding: 1.5rem;
-    color: var(--voxeling-accent);
+    color: var(--site-text);
     text-align: center;
     text-decoration: none;
 }
 
 .cms-video-consent i {
     font-size: 3.5rem;
-    color: var(--voxeling-ink);
+    color: var(--site-ink);
 }
 
 .cms-video-consent small {
@@ -381,14 +386,14 @@ body {
     align-items: center;
     gap: 1rem;
     padding: 1rem 1.5rem;
-    border: 1px solid color-mix(in srgb, var(--voxeling-accent) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--site-text) 25%, transparent);
     border-radius: var(--site-radius);
     text-decoration: none;
 }
 
 .cms-file i {
     font-size: 2rem;
-    color: var(--voxeling-ink);
+    color: var(--site-ink);
 }
 
 .cms-file small {
@@ -413,4 +418,37 @@ body {
     width: 1px;
     height: 1px;
     overflow: hidden;
+}
+
+/* Terms of sale page, generated from docs/cgv.md */
+.terms {
+    max-width: 52rem;
+    padding: 3rem 0;
+}
+
+.terms h2 {
+    margin-top: 2.5rem;
+}
+
+.terms h3 {
+    margin-top: 1.5rem;
+    font-size: 1.3rem;
+}
+
+.terms-version {
+    font-style: italic;
+}
+
+.terms table {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    border-collapse: collapse;
+}
+
+.terms th,
+.terms td {
+    padding: 0.5rem 1rem 0.5rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--site-text) 25%, transparent);
+    text-align: left;
+    vertical-align: top;
 }

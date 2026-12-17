@@ -5,6 +5,7 @@
 **/
 
 import { apiFetch } from '../api';
+import type { ModuleFrontAssets } from '../moduleRuntime';
 
 export type ModuleRole = 'Employee' | 'Reviewer' | 'Publisher';
 
@@ -23,6 +24,8 @@ export type InstalledModuleInfo = {
     dependencies: string[];
     enabled: boolean;
     granted: string[];
+    // Prebuilt screens to load; null if there are none or if they are compiled with Gestionara
+    front: ModuleFrontAssets | null;
     // Admins only: roles granted each permission
     permissions?: ModulePermissionInfo[];
 }

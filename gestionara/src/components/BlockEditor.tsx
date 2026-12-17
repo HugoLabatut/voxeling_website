@@ -66,26 +66,18 @@ function paletteType(id: string | number): BlockType | null {
     return value.startsWith('palette-') ? value.slice('palette-'.length) as BlockType : null;
 }
 
-// Public site variables (style.css) → canvas variables (BlockEditor.css)
-const CANVAS_VARIABLES: Record<string, string> = {
-    '--voxeling-ink': '--site-ink',
-    '--voxeling-on-ink': '--site-on-ink',
-    '--voxeling-accent': '--site-text',
-    '--voxeling-background': '--site-background',
-    '--site-font': '--site-font',
-    '--site-heading-font': '--site-heading-font',
-    '--site-radius': '--site-radius',
-};
+// Public site variables (style.css) used by the canvas (BlockEditor.css) and module styles (site.css)
+const CANVAS_VARIABLES = [
+    '--site-ink', '--site-on-ink', '--site-text', '--site-background',
+    '--site-font', '--site-heading-font', '--site-radius',
+];
 
 function canvasStyle(siteStyle: SiteStyle | null): CSSProperties {
     if (!siteStyle) {
         return {};
     }
-    // Site names stay defined too: module styles (site.css) use them
     return Object.fromEntries(
-        Object.entries(siteStyle.variables)
-            .filter(([name]) => name in CANVAS_VARIABLES)
-            .flatMap(([name, value]) => [[name, value], [CANVAS_VARIABLES[name], value]])
+        Object.entries(siteStyle.variables).filter(([name]) => CANVAS_VARIABLES.includes(name))
     ) as CSSProperties;
 }
 

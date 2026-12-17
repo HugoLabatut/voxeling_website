@@ -23,7 +23,7 @@ def check_modules(app_configs=None, **kwargs):
         if name not in loaded:
             errors.append(Error(
                 f"Le module « {name} » de GESTIONARA_MODULES ne se charge pas comme un module.",
-                hint=f"Son apps.py doit déclarer une classe héritant de voxeling_main.modules.ModuleConfig, avec name = \"modules.{name}\".",
+                hint=f"Son apps.py doit déclarer une classe héritant de gestionara_sdk.ModuleConfig, avec name = \"modules.{name}\".",
                 id="gestionara.E001",
             ))
 

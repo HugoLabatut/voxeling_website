@@ -97,6 +97,11 @@
     --site-on-ink: #ffffff;
     --site-text: #ffffff;
     --site-background: #000000;
+    /* Former names, for modules and page styles written before the SDK */
+    --voxeling-ink: var(--site-ink);
+    --voxeling-on-ink: var(--site-on-ink);
+    --voxeling-accent: var(--site-text);
+    --voxeling-background: var(--site-background);
     --site-font: 'Source Sans 3', system-ui, sans-serif;
     --site-heading-font: 'Source Sans 3', system-ui, sans-serif;
     --site-radius: 25px;

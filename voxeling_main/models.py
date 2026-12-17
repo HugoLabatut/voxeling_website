@@ -193,10 +193,10 @@ class SiteStyle(models.Model):
         header = self.header_background()
         footer = self.safe_color("footer_color")
         return {
-            "--voxeling-ink": primary,
-            "--voxeling-on-ink": readable_text_on(primary),
-            "--voxeling-accent": self.safe_color("text_color"),
-            "--voxeling-background": self.safe_color("background_color"),
+            "--site-ink": primary,
+            "--site-on-ink": readable_text_on(primary),
+            "--site-text": self.safe_color("text_color"),
+            "--site-background": self.safe_color("background_color"),
             "--site-font": font_stack(self.body_font),
             "--site-heading-font": font_stack(self.heading_font),
             "--site-radius": f"{CORNER_RADII.get(self.corners, 25)}px",

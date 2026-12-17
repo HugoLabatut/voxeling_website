@@ -32,6 +32,7 @@ from django.contrib.auth import views as auth_views
 from django.http import Http404
 from django.utils import translation
 from django.utils.translation import gettext as _
+from django.templatetags.static import static
 from .models import Page, Media, Document, MenuItem, SiteIdentity, SiteSettings, SiteStyle, UserPreferences
 from .serializers import PageListSerializer, PageSerializer, PageStatusSerializer
 from .serializers import MediaSerializer, MenuItemSerializer, SiteSettingsSerializer
@@ -288,6 +289,14 @@ def page_translate(request, page_id):
     )
     return Response(PageSerializer(translated).data, status=status.HTTP_201_CREATED)
 
+def module_front(config):
+    # The version in the URL makes browsers fetch an updated module
+    assets = config.front_assets
+    if assets is None:
+        return None
+    version = config.manifest["version"]
+    return {kind: f"{static(path)}?v={version}" if path else None for kind, path in assets.items()}
+
 MODULE_ROLE_GROUPS = ("Employee", "Reviewer", "Publisher")
 
 def module_data(config, installed, user):
@@ -304,6 +313,7 @@ def module_data(config, installed, user):
             permission["codename"] for permission in manifest["permissions"]
             if has_module_permission(user, manifest["name"], permission["codename"])
         ],
+        "front": module_front(config),
     }
     if user.is_staff:
         groups = {
@@ -570,6 +580,9 @@ def legal(request):
 
 def privacy(request):
     return render(request, "voxeling_main/privacy.html")
+
+def cgv(request):
+    return render(request, "voxeling_main/cgv.html")
 
 def plan(request):
     return render(request, "voxeling_main/plan.html")

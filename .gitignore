@@ -10,6 +10,9 @@ __pycache__/
 /db.sqlite3
 *.sqlite3
 
+# Écrans de modules compilés à part (pnpm build:module)
+/modules/*/static/*/front/
+
 # Fichiers envoyés depuis Gestionara
 /media/
 

@@ -16,6 +16,7 @@ site_urlpatterns = [
     path('success/', views.success, name="success"),
     path('legal/', views.legal, name="legal"),
     path('privacy/', views.privacy, name="privacy"),
+    path('cgv/', views.cgv, name="cgv"),
     path('plan/', views.plan, name="plan"),
 
     # CMS pages: always last, after the fixed URLs
