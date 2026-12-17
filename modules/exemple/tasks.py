@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from voxeling_main.modules import ModuleTask
+from gestionara_sdk import ModuleTask
 from .models import Annonce
 
 

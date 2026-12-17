@@ -34,6 +34,10 @@ msgstr "Legal notice"
 msgid "Politique de confidentialité"
 msgstr "Privacy policy"
 
+#: templates/footer.html:13 voxeling_main/templates/voxeling_main/plan.html:15
+msgid "Conditions générales de vente"
+msgstr "Terms of sale (French)"
+
 #: templates/footer.html:13 voxeling_main/templates/voxeling_main/plan.html:4
 #: voxeling_main/templates/voxeling_main/plan.html:5
 #: voxeling_main/templates/voxeling_main/plan.html:9

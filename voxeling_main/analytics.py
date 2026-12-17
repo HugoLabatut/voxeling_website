@@ -46,6 +46,7 @@ STATIC_PAGE_TITLES = {
     "/success/": "Message envoyé",
     "/legal/": "Mentions légales",
     "/privacy/": "Confidentialité",
+    "/cgv/": "Conditions de vente",
     "/plan/": "Plan du site",
 }
 

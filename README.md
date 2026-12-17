@@ -5,6 +5,7 @@ Gestionara, édité par Voxeling : un site public (Django) et son back-office (R
 | Partie | Dossier | Technologies |
 | --- | --- | --- |
 | Site public + API | `voxeling_main/`, `voxeling_website/` | Django 6.1, Django REST Framework, PostgreSQL |
+| SDK des modules | `gestionara_sdk/` (serveur), `gestionara/src/sdk.ts` (interface) | Python, TypeScript |
 | Back-office Gestionara | `gestionara/` | React 19, TypeScript, Vite 8, pnpm |
 
 ## Installation en développement

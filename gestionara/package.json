@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:module": "node scripts/build-module.mjs",
     "lint": "eslint .",
     "lint:modules": "cd .. && gestionara/node_modules/.bin/eslint -c gestionara/eslint.config.js modules",
     "preview": "vite preview"

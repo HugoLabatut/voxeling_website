@@ -21,7 +21,20 @@ Trois états se succèdent :
 2. **Installé** : son nom est dans la variable d'environnement `GESTIONARA_MODULES` et `manage.py migrate` a créé ses tables et ses permissions.
 3. **Activé** : un administrateur l'a activé dans Gestionara, écran « Modules ». Tant qu'il ne l'est pas, le module n'a ni API, ni pages publiques, ni entrée de menu, ni bloc dans l'éditeur.
 
-La partie front est compilée avec Gestionara (`pnpm build`) : tous les modules présents dans `modules/` font partie du build, mais chacun ne s'affiche que s'il est installé et activé.
+La partie front d'un module se charge de deux façons :
+
+- **Avec ses sources** (dossier `front/` présent) : elle est compilée avec Gestionara (`pnpm build`). C'est le mode du développement et des modules propres à un site.
+- **Déjà compilée** (sans `front/`, avec `static/<nom>/front/index.js`) : Gestionara la charge dans le navigateur, sans rien reconstruire. C'est le mode des modules distribués (voir 10).
+
+Dans les deux cas, un module ne s'affiche que s'il est installé et activé.
+
+Côté serveur, un module n'importe de Gestionara que le paquet `gestionara_sdk` : lui seul reste stable d'une version à l'autre. Les noms internes (`voxeling_main`...) peuvent changer.
+
+| Import | Contenu |
+| --- | --- |
+| `gestionara_sdk` | `ModuleConfig`, `ModuleBlock`, `BlockError`, `ModuleTask`, `module_permission`, `has_module_permission` |
+| `gestionara_sdk.security` | `is_safe_url(url)`, `rate_limited(request, scope, limit, seconds)` |
+| `gestionara_sdk.invoicing` | `create_draft_invoice`, `Invoice`, `InvoiceCustomer`, `InvoicingError` |
 
 ## 2. Démarrer à partir du module d'exemple
 
@@ -111,7 +124,7 @@ Changez `version` à chaque livraison : `migrate` l'enregistre et l'écran « Mo
 `apps.py` déclare le module auprès de Django en héritant de `ModuleConfig` :
 
 ```python
-from voxeling_main.modules import ModuleConfig
+from gestionara_sdk import ModuleConfig
 
 
 class ExempleConfig(ModuleConfig):
@@ -129,7 +142,7 @@ GESTIONARA_MODULES=exemple python manage.py makemigrations exemple
 Règles :
 
 - **Migrations réversibles** : la désinstallation joue les migrations à l'envers (`migrate exemple zero`). Une `RunPython` a toujours sa fonction inverse (au besoin `migrations.RunPython.noop`).
-- **Pas de modification des tables de Gestionara** : un module lit les modèles de `voxeling_main` si besoin (pages, médias), mais ne les modifie pas par migration.
+- **Pas de modification des tables de Gestionara** : un module ne les modifie jamais par migration. Les modèles de Gestionara (pages, médias) ne font pas partie du SDK : un module qui les lit peut cesser de fonctionner à la version suivante.
 - **Liens vers les utilisateurs** : `ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)`, pour qu'un utilisateur supprimé ne supprime pas les données du module.
 
 ## 6. L'API du module
@@ -153,7 +166,7 @@ Chaque vue est protégée par `module_permission` :
 
 ```python
 from rest_framework.decorators import api_view, permission_classes
-from voxeling_main.modules import module_permission
+from gestionara_sdk import module_permission
 
 
 @api_view(["GET", "POST"])
@@ -172,11 +185,11 @@ Sans `codename` (`module_permission("exemple")`), tout utilisateur de Gestionara
 
 Quand le module est désactivé, toutes ses adresses répondent 404, même sans `module_permission` : la vérification se fait aussi avant la vue. Les URL nommées s'inversent avec l'espace de noms du module : `reverse("exemple:annonces")`.
 
-Les vues suivent les règles de Gestionara : sérialiseurs DRF pour valider les données, messages d'erreur en français et sans jargon (ils s'affichent tels quels), aucun lien accepté sans `is_safe_url` (`voxeling_main.blocks`).
+Les vues suivent les règles de Gestionara : sérialiseurs DRF pour valider les données, messages d'erreur en français et sans jargon (ils s'affichent tels quels), aucun lien accepté sans `is_safe_url` (`gestionara_sdk.security`).
 
 ### Facturer depuis un module
 
-Un module crée des factures brouillons avec `create_draft_invoice` (`voxeling_main.invoicing.services`), en indiquant `source_module` et `source_ref` pour les retrouver. Un utilisateur les relit puis les émet depuis Gestionara : un module n'émet jamais une facture lui-même. Détails : `docs/facturation.md`, section 7.
+Un module crée des factures brouillons avec `create_draft_invoice` (`gestionara_sdk.invoicing`), en indiquant `source_module` et `source_ref` pour les retrouver. Un utilisateur les relit puis les émet depuis Gestionara : un module n'émet jamais une facture lui-même. Détails : `docs/facturation.md`, section 7.
 
 ## 7. Les pages publiques
 
@@ -217,7 +230,7 @@ Chaque permission du manifeste devient une permission Django `<module>.<codename
 Dans le code serveur :
 
 ```python
-from voxeling_main.modules import has_module_permission
+from gestionara_sdk import has_module_permission
 
 if has_module_permission(request.user, "exemple", "gerer_annonces"):
     ...
@@ -232,7 +245,7 @@ Un bloc de module a pour type `<module>.<nom>` (par exemple `exemple.annonces`) 
 ### Côté serveur : blocks.py
 
 ```python
-from voxeling_main.modules import BlockError, ModuleBlock
+from gestionara_sdk import BlockError, ModuleBlock
 from .models import Annonce
 
 
@@ -395,10 +408,22 @@ export default function AnnoncesPage() {
 
 - **Écrans de Gestionara** : `front/gestionara.css`, importé par `index.tsx`. Les classes de Gestionara sont disponibles : `page`, `gestionara-form`, `gestionara-form-row`, `gestionara-form-label`, `gestionara-form-textinput`, `btn-prim`, `btn-dan`, `page-error`.
 - **Site public** : `static/<nom>/site.css` est chargé sur toutes les pages du site quand le module est activé. `index.tsx` l'importe aussi, pour que l'aperçu des blocs dans l'éditeur soit identique au site.
-- **Style du site** : `site.css` utilise les variables réglées dans « Style du site » : `--voxeling-ink` (couleur principale), `--voxeling-on-ink` (texte sur la couleur principale), `--voxeling-accent` (texte), `--voxeling-background` (fond), `--site-font`, `--site-heading-font`, `--site-radius`.
+- **Style du site** : `site.css` utilise les variables réglées dans « Style du site » : `--site-ink` (couleur principale), `--site-on-ink` (texte sur la couleur principale), `--site-text` (texte), `--site-background` (fond), `--site-font`, `--site-heading-font`, `--site-radius`. Les anciens noms `--voxeling-*` fonctionnent encore, mais ne s'utilisent plus dans un nouveau module.
 - **Préfixe** : toutes les classes d'un module commencent par son nom (`exemple-annonces`), pour ne jamais toucher au reste du site.
 
 Pour le lint du code des modules : `pnpm lint:modules`, depuis `gestionara/`. Les règles sont celles de Gestionara ; un fichier `.tsx` n'exporte que des composants, et les définitions de blocs vont dans un fichier `.ts`.
+
+### Compiler la partie front à part
+
+```bash
+cd gestionara && pnpm build:module exemple
+```
+
+La commande écrit `modules/exemple/static/exemple/front/index.js` (et `index.css`). Pour distribuer le module, livrez son dossier avec ces fichiers et **sans** `front/` : si les sources sont présentes, Gestionara ignore la version compilée.
+
+- React, React Router et le SDK viennent de Gestionara et ne sont pas copiés dans le module. Les icônes utilisées de `lucide-react` le sont.
+- L'adresse du fichier contient la `version` du manifeste : sans nouvelle version, les navigateurs gardent l'ancien écran.
+- Si le fichier ne se charge pas, l'écran « Modules » le signale ; Gestionara et les autres modules continuent de fonctionner.
 
 ## 11. Les tâches planifiées
 
@@ -408,7 +433,7 @@ Pour le lint du code des modules : `pnpm lint:modules`, depuis `gestionara/`. Le
 from datetime import timedelta
 
 from django.utils import timezone
-from voxeling_main.modules import ModuleTask
+from gestionara_sdk import ModuleTask
 from .models import Annonce
 
 
@@ -476,8 +501,8 @@ Appelez `sync_modules()` dans `setUp` pour que le module soit enregistré, et ac
 
 1. **Copier** le dossier du module dans `modules/` (code relu au préalable).
 2. **Déclarer** le module dans `.env` : `GESTIONARA_MODULES=exemple,hebergement` (noms séparés par des virgules).
-3. **Compiler** Gestionara : `cd gestionara && pnpm build`.
-4. **Migrer** : `python manage.py migrate` crée les tables, enregistre le module et ses permissions.
+3. **Compiler** Gestionara : `cd gestionara && pnpm build`. Inutile si le module est livré déjà compilé.
+4. **Migrer** : `python manage.py migrate` crée les tables, enregistre le module et ses permissions ; en production, `python manage.py collectstatic` copie ses fichiers statiques.
 5. **Redémarrer** le serveur (gunicorn).
 6. **Activer** : un administrateur active le module dans Gestionara, écran « Modules », et choisit les rôles.
 
@@ -486,7 +511,7 @@ Appelez `sync_modules()` dans `setUp` pour que le module soit enregistré, et ac
 ### Mettre à jour
 
 1. **Remplacer** le code du module et changer `version` dans le manifeste.
-2. **Compiler** Gestionara, lancer `migrate`, puis redémarrer le serveur.
+2. **Compiler** Gestionara (sauf module livré déjà compilé), lancer `migrate` et `collectstatic`, puis redémarrer le serveur.
 
 L'état activé et le choix des rôles sont conservés.
 
@@ -534,12 +559,13 @@ Dans Gestionara, un module ne s'active que si ses dépendances sont activées, e
 - [ ] Classes CSS préfixées par le nom du module.
 - [ ] Textes en français, traduits en anglais (front et serveur).
 - [ ] Tests du module verts : `GESTIONARA_MODULES=<nom> python manage.py test voxeling_main modules`.
-- [ ] `pnpm build` et `pnpm lint:modules` sans erreur.
+- [ ] `pnpm build`, `pnpm lint:modules` et `pnpm build:module <nom>` sans erreur.
+- [ ] Aucun import de `voxeling_main` hors des tests : seulement `gestionara_sdk`.
 - [ ] Données personnelles : durée de conservation prévue et notée dans le registre des traitements (RGPD).
 
 ## 17. Limites actuelles
 
-- **Build** : la partie front d'un module est compilée avec Gestionara. Ajouter ou mettre à jour un module demande donc un `pnpm build` ; le chargement à la volée viendra avec le magasin (v1.0).
+- **Installation** : un module déjà compilé ne demande plus de `pnpm build`, mais il se copie encore à la main et demande un redémarrage. Les paquets signés et leurs commandes d'installation viendront avec le magasin (v1.0).
 - **Confiance** : un module installé est du code Django complet. Il n'est pas isolé : sa sécurité repose sur la relecture de son code avant installation. La signature des paquets et les permissions demandées sur les données de Gestionara viendront avec le magasin.
 - **Données** : la désactivation ne supprime rien ; seule la désinstallation supprime les données, après export.
 
@@ -553,7 +579,8 @@ Dans Gestionara, un module ne s'active que si ses dépendances sont activées, e
 | `python manage.py modules uninstall <nom> --export <fichier>` | Exporte les données puis désinstalle |
 | `GESTIONARA_MODULES=<nom> python manage.py makemigrations <nom>` | Migrations du module |
 | `GESTIONARA_MODULES=<nom> python manage.py test voxeling_main modules` | Tests de Gestionara et des modules |
-| `pnpm build` (dans `gestionara/`) | Compile Gestionara avec la partie front des modules |
+| `pnpm build` (dans `gestionara/`) | Compile Gestionara avec la partie front des modules livrés avec leurs sources |
+| `pnpm build:module <nom>` (dans `gestionara/`) | Compile la partie front d'un module, à part |
 | `pnpm lint:modules` (dans `gestionara/`) | Lint du code front des modules |
 
 ## Glossaire

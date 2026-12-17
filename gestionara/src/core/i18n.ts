@@ -39,6 +39,7 @@ const MESSAGES: Record<Exclude<InterfaceLanguage, 'fr'>, Record<string, string>>
         '{label} est désactivé.': '{label} is disabled.',
         'A besoin de : {modules}': 'Needs: {modules}',
         "Ce module n'a pas d'écran dans Gestionara.": 'This module has no screen in Gestionara.',
+        "L'écran de ce module n'a pas pu être chargé. Rechargez la page ; si cela continue, contactez votre prestataire.": 'This module\'s screen could not be loaded. Reload the page; if it keeps happening, contact your provider.',
         'Qui peut faire quoi (les administrateurs peuvent tout faire)': 'Who can do what (administrators can do everything)',
         'Permission': 'Permission',
         'Employés': 'Employees',

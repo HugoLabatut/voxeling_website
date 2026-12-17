@@ -9,7 +9,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from voxeling_main.modules import module_permission
+from gestionara_sdk import module_permission
 from .models import Annonce
 from .serializers import AnnonceSerializer
 

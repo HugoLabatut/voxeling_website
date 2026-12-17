@@ -4,7 +4,7 @@
 -> Copyright (c) Voxeling. All rights reserved.
 """
 
-from voxeling_main.modules import BlockError, ModuleBlock
+from gestionara_sdk import BlockError, ModuleBlock
 from .models import Annonce
 
 STYLES = ("info", "alerte")

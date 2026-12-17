@@ -52,5 +52,18 @@ class ModuleConfig(AppConfig):
         return path if (Path(self.path) / "static" / path).exists() else None
 
     @property
+    def front_assets(self):
+        # Prebuilt back office screens, loaded by Gestionara at runtime.
+        # A module shipped with its front/ sources is compiled with Gestionara instead.
+        root = Path(self.path)
+        if (root / "front").is_dir():
+            return None
+        assets = {}
+        for kind in ("js", "css"):
+            path = f"{self.module_name}/front/index.{kind}"
+            assets[kind] = path if (root / "static" / path).exists() else None
+        return assets if assets["js"] else None
+
+    @property
     def module_name(self):
         return self.manifest["name"] if self.manifest else self.name.rsplit(".", 1)[-1]

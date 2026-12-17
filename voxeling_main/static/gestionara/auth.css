@@ -1,13 +1,13 @@
 /*
  * Gestionara login and set-password pages (gestionara/auth_base.html, login.html, set_password.html).
- * Starter design: change the variables below first. They default to the site style (--voxeling-*, --site-*).
+ * Starter design: change the variables below first. They default to the site style (--site-*).
  */
 
 :root {
-    --auth-background: var(--voxeling-background, #000000);
-    --auth-text: var(--voxeling-accent, #ffffff);
-    --auth-accent: var(--voxeling-ink, #1371FF);
-    --auth-on-accent: var(--voxeling-on-ink, #ffffff);
+    --auth-background: var(--site-background, #000000);
+    --auth-text: var(--site-text, #ffffff);
+    --auth-accent: var(--site-ink, #1371FF);
+    --auth-on-accent: var(--site-on-ink, #ffffff);
     --auth-card-background: color-mix(in srgb, var(--auth-text) 6%, var(--auth-background));
     --auth-border: color-mix(in srgb, var(--auth-text) 20%, transparent);
     --auth-error: #ff6b6b;

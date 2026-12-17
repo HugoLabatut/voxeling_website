@@ -4,7 +4,7 @@
 -> Copyright (c) Voxeling. All rights reserved.
 """
 
-from voxeling_main.modules import ModuleConfig
+from gestionara_sdk import ModuleConfig
 
 
 class ExempleConfig(ModuleConfig):

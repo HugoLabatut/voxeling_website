@@ -507,7 +507,7 @@ class ContactFormValidationTests(TestCase):
         self.assertIn("telephone", form.errors)
 
     def test_public_pages_are_available(self):
-        for view_name in ("index", "contact", "success", "legal", "privacy", "plan"):
+        for view_name in ("index", "contact", "success", "legal", "privacy", "cgv", "plan"):
             with self.subTest(view_name=view_name):
                 self.assertEqual(self.client.get(reverse(view_name)).status_code, 200)
 
@@ -622,12 +622,12 @@ class SiteStyleTests(CmsTestCase):
         }, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["primary_color"], "#ffd000")
-        self.assertEqual(response.data["variables"]["--voxeling-on-ink"], "#000000")
+        self.assertEqual(response.data["variables"]["--site-on-ink"], "#000000")
 
     def test_site_uses_chosen_style(self):
         SiteStyle.objects.create(pk=1, site_name="Gîte des Pins", primary_color="#2e7d32", body_font="lora", corners="square")
         html = self.client.get("/").content.decode()
-        self.assertIn("--voxeling-ink:#2e7d32;", html)
+        self.assertIn("--site-ink:#2e7d32;", html)
         self.assertIn("--site-font:'Lora', system-ui, serif;", html)
         self.assertIn("--site-radius:0px;", html)
         self.assertIn("family=Lora:wght@400..700", html)
